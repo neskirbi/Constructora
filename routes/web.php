@@ -114,12 +114,7 @@ Route::put('destajos/{id}/rechazar', [App\Http\Controllers\Administradores\Desta
     ->middleware(['auth:administradores']);
 
 
-Route::prefix('ia')->name('ia.')->middleware(['auth:administradores'])->group(function () {
-    Route::get('chat', [App\Http\Controllers\Administradores\IaChatController::class, 'index'])
-        ->name('chat');
-    Route::post('chat/preguntar', [App\Http\Controllers\Administradores\IaChatController::class, 'preguntar'])
-        ->name('chat.preguntar');
-});
+
 /**
  * Rutas Aingresos
  */
