@@ -12,6 +12,9 @@ use App\Mcp\Tools\ConsultarRequisicionesTool;
 use App\Mcp\Tools\ConsultarDestajosTool;
 use App\Mcp\Tools\ConsultarProductosTool;
 use App\Mcp\Tools\ConsultarProveedoresTool;
+use App\Mcp\Tools\ResumenIntegralObraTool;
+use App\Mcp\Tools\AnalisisFinancieroObraTool;
+use App\Mcp\Tools\DetectarAnomaliasTool;
 
 #[Name('Sistema Constructora')]
 #[Instructions('Servidor para consultar información de obras, contratos, ingresos, compras y requisiciones de la constructora.')]
@@ -24,7 +27,10 @@ class SistemaConstructoraServer extends Server
         ConsultarRequisicionesTool::class, 
         ConsultarDestajosTool::class,
         ConsultarProductosTool::class,
-        ConsultarProveedoresTool::class, 
+        ConsultarProveedoresTool::class,
+        ResumenIntegralObraTool::class,
+        AnalisisFinancieroObraTool::class,
+        DetectarAnomaliasTool::class, 
         
     ];
 }

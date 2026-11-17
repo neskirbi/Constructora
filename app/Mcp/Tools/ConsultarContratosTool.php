@@ -39,7 +39,7 @@ class ConsultarContratosTool extends Tool
             'solo_activos' => 'nullable|boolean',
             'fecha_inicio' => 'nullable|date_format:Y-m-d',
             'fecha_fin'    => 'nullable|date_format:Y-m-d|after_or_equal:fecha_inicio',
-            'limite'       => 'nullable|integer|max:50',
+            'limite'       => 'nullable|integer|min:1|max:50',
         ]);
 
         $query = DB::table('contratos');
@@ -68,6 +68,8 @@ class ConsultarContratosTool extends Tool
 
         $limite = $validated['limite'] ?? 10;
 
+        $totalRegistros = (clone $query)->count();
+
         $contratos = $query->orderByDesc('created_at')
             ->limit($limite)
             ->get([
@@ -90,6 +92,8 @@ class ConsultarContratosTool extends Tool
 
         $resultado = $contratos->map(function ($c) {
             return [
+                'id_contrato'        => $c->id,
+                'numero_obra'        => $c->consecutivo,
                 'contrato_no'        => $c->contrato_no,
                 'cliente'            => $c->cliente,
                 'obra'               => $c->obra,
@@ -103,7 +107,7 @@ class ConsultarContratosTool extends Tool
         });
 
         return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            json_encode(['total_registros' => $totalRegistros, 'mostrados' => $resultado->count(), 'contratos' => $resultado], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
         );
     }
 }
