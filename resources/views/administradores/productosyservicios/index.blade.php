@@ -158,14 +158,14 @@
                                                             <a href="{{ asset($producto->archivo_pdf_1) }}" 
                                                                target="_blank"
                                                                class="btn btn-sm btn-outline-danger">
-                                                                <i class="fas fa-file-pdf me-1"></i> Cédula
+                                                                <i class="fas fa-file-pdf me-1"></i> Cédula de precio "incluir cotización"
                                                             </a>
                                                         @endif
                                                         @if($producto->archivo_pdf_2)
                                                             <a href="{{ asset($producto->archivo_pdf_2) }}" 
                                                                target="_blank"
                                                                class="btn btn-sm btn-outline-danger">
-                                                                <i class="fas fa-file-pdf me-1"></i> APU
+                                                                <i class="fas fa-file-pdf me-1"></i> Análisis de precios unitarios
                                                             </a>
                                                         @endif
                                                         @if(!$producto->archivo_pdf_1 && !$producto->archivo_pdf_2)

@@ -120,7 +120,7 @@
                                 <div class="col-md-6">
                                     <div class="card h-100">
                                         <div class="card-header bg-light py-2">
-                                            <small class="fw-bold">PDF 1</small>
+                                            <small class="fw-bold">Cédula de precio "incluir cotización"</small>
                                         </div>
                                         <div class="card-body text-center">
                                             @if($producto->archivo_pdf_1)
@@ -129,7 +129,7 @@
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
                                                     <iframe src="{{ $url1 }}#toolbar=0&navpanes=0&scrollbar=0"
                                                             style="width: 100%; height: 220px; border: 0;"
-                                                            title="Miniatura PDF 1"></iframe>
+                                                            title="Miniatura: Cédula de precio &quot;incluir cotización&quot;"></iframe>
                                                 </div>
 
                                                 <div class="d-flex justify-content-center gap-2 flex-wrap">
@@ -161,7 +161,7 @@
                                 <div class="col-md-6">
                                     <div class="card h-100">
                                         <div class="card-header bg-light py-2">
-                                            <small class="fw-bold">PDF 2</small>
+                                            <small class="fw-bold">Análisis de precios unitarios</small>
                                         </div>
                                         <div class="card-body text-center">
                                             @if($producto->archivo_pdf_2)
@@ -170,7 +170,7 @@
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
                                                     <iframe src="{{ $url2 }}#toolbar=0&navpanes=0&scrollbar=0"
                                                             style="width: 100%; height: 220px; border: 0;"
-                                                            title="Miniatura PDF 2"></iframe>
+                                                            title="Miniatura: Análisis de precios unitarios"></iframe>
                                                 </div>
 
                                                 <div class="d-flex justify-content-center gap-2 flex-wrap">
@@ -213,14 +213,14 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-file-pdf me-1 text-danger"></i> PDF 1
+                        <i class="fas fa-file-pdf me-1 text-danger"></i> Cédula de precio "incluir cotización"
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-0">
                     <iframe src="{{ asset($producto->archivo_pdf_1) }}"
                             style="width: 100%; height: 80vh; border: 0;"
-                            title="PDF 1"></iframe>
+                            title="Cédula de precio &quot;incluir cotización&quot;"></iframe>
                 </div>
                 <div class="modal-footer">
                     <a href="{{ asset($producto->archivo_pdf_1) }}" download class="btn btn-outline-secondary">
@@ -239,14 +239,14 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-file-pdf me-1 text-danger"></i> PDF 2
+                        <i class="fas fa-file-pdf me-1 text-danger"></i> Análisis de precios unitarios
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-0">
                     <iframe src="{{ asset($producto->archivo_pdf_2) }}"
                             style="width: 100%; height: 80vh; border: 0;"
-                            title="PDF 2"></iframe>
+                            title="Análisis de precios unitarios"></iframe>
                 </div>
                 <div class="modal-footer">
                     <a href="{{ asset($producto->archivo_pdf_2) }}" download class="btn btn-outline-secondary">

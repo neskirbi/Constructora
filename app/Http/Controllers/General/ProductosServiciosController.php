@@ -7,6 +7,7 @@ use App\Models\ProductoServicio;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProductosServiciosController extends Controller
 {
@@ -16,6 +17,18 @@ class ProductosServiciosController extends Controller
     private function carpetaPdf(): string
     {
         return public_path('pdf/productosyservicios');
+    }
+
+    public function mostrarPdf(string $archivo): BinaryFileResponse
+    {
+        $ruta = $this->carpetaPdf() . DIRECTORY_SEPARATOR . $archivo;
+
+        abort_unless(is_file($ruta) && is_readable($ruta), 404);
+
+        return response()->file($ruta, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

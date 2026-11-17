@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Administrador;
+use App\Http\Controllers\General\ProductosServiciosController;
 use App\Http\Controllers\Reportes\ReporteIngresosController;
 
 /*
@@ -275,6 +276,9 @@ Route::get('requisiciones/resumen/{id}', [App\Http\Controllers\Acompras\Requisic
 
 Route::resource('proveedoresds', 'App\Http\Controllers\General\ProveedorController')
     ->middleware(['auth:adestajos,acompras']);
+
+Route::get('pdf/productosyservicios/{archivo}', [ProductosServiciosController::class, 'mostrarPdf'])
+    ->where('archivo', '[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[pP][dD][fF]');
 
 Route::resource('productosyservicios', 'App\Http\Controllers\General\ProductosServiciosController')
     ->middleware(['auth:adestajos,acompras']);
