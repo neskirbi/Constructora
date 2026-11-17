@@ -16,7 +16,7 @@ class ProductosServiciosController extends Controller
      */
     private function carpetaPdf(): string
     {
-        return public_path('pdf/productosyservicios');
+        return base_path('public/pdf/productosyservicios');
     }
 
     public function mostrarPdf(string $archivo): BinaryFileResponse
@@ -63,8 +63,12 @@ class ProductosServiciosController extends Controller
      */
     private function borrarPdf(?string $ruta): void
     {
-        if ($ruta && File::exists(public_path($ruta))) {
-            File::delete(public_path($ruta));
+        if ($ruta) {
+            $archivo = $this->carpetaPdf() . DIRECTORY_SEPARATOR . basename($ruta);
+
+            if (File::isFile($archivo)) {
+                File::delete($archivo);
+            }
         }
     }
 
