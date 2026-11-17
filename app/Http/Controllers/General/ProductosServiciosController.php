@@ -16,11 +16,19 @@ class ProductosServiciosController extends Controller
      */
     private function carpetaPdf(): string
     {
-        return base_path('public/pdf/productosyservicios');
+        return '/home/u428969644/domains/controlobra.group/constructora/public/pdf/productosyservicios';
     }
 
     public function mostrarPdf(string $archivo): BinaryFileResponse
     {
+        $archivo = basename($archivo);
+
+        // Solo permitir archivos PDF
+        abort_unless(
+            preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.pdf$/i', $archivo),
+            404
+        );
+
         $ruta = $this->carpetaPdf() . DIRECTORY_SEPARATOR . $archivo;
 
         abort_unless(is_file($ruta) && is_readable($ruta), 404);
