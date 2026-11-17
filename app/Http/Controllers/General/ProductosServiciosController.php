@@ -16,7 +16,7 @@ class ProductosServiciosController extends Controller
      */
     private function carpetaPdf(): string
     {
-        return base_path('public/pdf/productosyservicios');
+        return base_path('pdf/productosyservicios');
     }
 
     public function mostrarPdf(string $archivo): BinaryFileResponse
