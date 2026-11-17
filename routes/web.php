@@ -277,8 +277,8 @@ Route::get('requisiciones/resumen/{id}', [App\Http\Controllers\Acompras\Requisic
 Route::resource('proveedoresds', 'App\Http\Controllers\General\ProveedorController')
     ->middleware(['auth:adestajos,acompras']);
 
-Route::get('pdf/productosyservicios/{archivo}', [ProductosServiciosController::class, 'mostrarPdf'])
-    ->where('archivo', '[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[pP][dD][fF]');
+//Route::get('pdf/productosyservicios/{archivo}', [ProductosServiciosController::class, 'mostrarPdf'])
+   // ->where('archivo', '[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[pP][dD][fF]');
 
 Route::resource('productosyservicios', 'App\Http\Controllers\General\ProductosServiciosController')
     ->middleware(['auth:adestajos,acompras']);
