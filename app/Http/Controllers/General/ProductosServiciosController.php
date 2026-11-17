@@ -16,7 +16,7 @@ class ProductosServiciosController extends Controller
      */
     private function carpetaPdf(): string
     {
-        return '/home/u428969644/domains/controlobra.group/public_html/pdf/productosyservicios';
+        return 'public_html/pdf/productosyservicios';
 
     }
 
