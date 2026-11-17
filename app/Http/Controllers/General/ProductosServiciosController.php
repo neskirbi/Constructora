@@ -12,12 +12,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ProductosServiciosController extends Controller
 {
     /**
-     * Carpeta base (dentro de public/) donde se guardan los PDF.
+     * Carpeta de PDF en public_html, junto a la instalación de Laravel.
      */
     private function carpetaPdf(): string
     {
-        return 'public_html/pdf/productosyservicios';
-
+        return dirname(base_path()) . DIRECTORY_SEPARATOR . 'public_html/pdf/productosyservicios';
     }
 
     public function mostrarPdf(string $archivo): BinaryFileResponse
@@ -41,7 +40,7 @@ class ProductosServiciosController extends Controller
     }
 
     /**
-     * Guarda un PDF en public/pdf/productosyservicios y regresa
+     * Guarda un PDF en la carpeta pública del dominio y regresa
      * la ruta relativa (ej: pdf/productosyservicios/archivo.pdf).
      */
     private function guardarPdf($archivo): ?string
@@ -60,7 +59,7 @@ class ProductosServiciosController extends Controller
         // Nombre único para no pisar archivos
         $nombre = uniqid('pdf_', true) . '_' . time() . '.' . $archivo->getClientOriginalExtension();
 
-        // Mueve el archivo a public/pdf/productosyservicios
+        // Mueve el archivo a la carpeta pública del dominio
         $archivo->move($carpeta, $nombre);
 
         // Regresa la ruta relativa (para guardar en BD)
