@@ -9,6 +9,13 @@ class Contrato extends Model
 {
     use HasFactory;
 
+    public const DOCUMENTOS = [
+        'pdf_contrato' => 'PDF CONTRATO',
+        'fianza_cumplimiento' => 'FIANZA DE CUMPLIMIENTO',
+        'fianza_responsabilidad_civil' => 'FIANZA DE RESPONSABILIDAD CIVIL',
+        'catalogo_obra' => 'Catálogo de obra',
+    ];
+
     protected $table = 'contratos';
     protected $primaryKey = 'id';
     public $incrementing = false;
@@ -59,6 +66,7 @@ class Contrato extends Model
 
     // Agrega esto para convertir las fechas a Carbon
     protected $casts = [
+        'documentos' => 'array',
         'fecha_contrato' => 'date',
         'fecha_inicio_obra' => 'date',
         'fecha_terminacion_obra' => 'date',

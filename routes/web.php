@@ -123,6 +123,10 @@ Route::put('destajos/{id}/rechazar', [App\Http\Controllers\Administradores\Desta
 Route::resource('contratos', 'App\Http\Controllers\Aingresos\ContratoController')
     ->middleware(['auth:aingresos']);
 
+Route::get('contratos/{id}/documentos/{tipo}', [App\Http\Controllers\ContratoDocumentoController::class, 'show'])
+    ->middleware('auth:aingresos,administradores')
+    ->name('contratos.documentos.show');
+
 Route::post('acontratos/{id}/ampliacion-tiempo', [App\Http\Controllers\Aingresos\ContratoController::class, 'storeAmpliacionTiempo'])->name('acontratos.ampliacion-tiempo');
 Route::post('acontratos/{id}/ampliacion-monto', [App\Http\Controllers\Aingresos\ContratoController::class, 'storeAmpliacionMonto'])->name('acontratos.ampliacion-monto');
 Route::delete('acontratos/ampliacion-tiempo/{id}', [App\Http\Controllers\Aingresos\ContratoController::class, 'destroyAmpliacionTiempo'])->name('acontratos.ampliacion-tiempo.destroy');

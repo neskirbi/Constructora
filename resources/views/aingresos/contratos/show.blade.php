@@ -174,7 +174,7 @@
                         </h5>
                     </div>
                     <div class="card-body">
-                        <form action="{{ route('contratos.update', $contrato->id) }}" method="POST">
+                        <form action="{{ route('contratos.update', $contrato->id) }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             @method('PUT')
                             
@@ -844,6 +844,8 @@
                                 </div>
                             </div>
                             
+                            @include('contratos.documentos', ['editable' => true])
+
                             <!-- Botones de acción -->
                             <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                                 <div>

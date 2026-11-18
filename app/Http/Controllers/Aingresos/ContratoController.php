@@ -8,6 +8,8 @@ use App\Models\Contrato;
 use App\Models\AmpliacionMonto;
 use App\Models\AmpliacionFecha;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ContratoController extends Controller
 {
@@ -77,6 +79,8 @@ class ContratoController extends Controller
      */
     public function store(Request $request){
     try {
+        $documentos = $this->validarDocumentos($request);
+
         // Validar todos los campos del formulario según la estructura de la tabla
         $validatedData = $request->validate([
             // Información general
@@ -210,9 +214,7 @@ class ContratoController extends Controller
             'updated_at' => now(),
         ];
 
-        // Crear el contrato en la base de datos
-        $contrato = Contrato::create($datosContrato);
-        TotalContrato($datosContrato['id']);
+        $contrato = $this->guardarContrato(new Contrato(), $datosContrato, $documentos);
         // Redireccionar con mensaje de éxito
         return redirect()->route('contratos.index')
             ->with('success', 'Contrato ' . $contrato->contrato_no . ' creado exitosamente');
@@ -279,6 +281,7 @@ class ContratoController extends Controller
 {
     try {
         $contrato = Contrato::findOrFail($id);
+        $documentos = $this->validarDocumentos($request);
 
         // Validar todos los campos del formulario según la estructura de la tabla
         $validatedData = $request->validate([
@@ -407,10 +410,7 @@ class ContratoController extends Controller
             'updated_at' => now(),
         ];
 
-        // Actualizar el contrato en la base de datos
-        $contrato->update($datosContrato);
-
-        TotalContrato($contrato->id);
+        $this->guardarContrato($contrato, $datosContrato, $documentos);
         // Redireccionar con mensaje de éxito
         return redirect()->back()
             ->with('success', 'Contrato ' . $contrato->contrato_no . ' actualizado exitosamente');
@@ -431,6 +431,75 @@ class ContratoController extends Controller
     }
 }
 
+
+    private function validarDocumentos(Request $request): array
+    {
+        $documentos = $request->validate([
+            'documentos' => 'sometimes|array:' . implode(',', array_keys(Contrato::DOCUMENTOS)),
+            'documentos.*' => ['bail', 'nullable', 'file', 'extensions:pdf,xls,xlsx', 'max:10240'],
+        ], [
+            'documentos.*.uploaded' => 'No se pudo cargar el archivo. Verifica el tamaño permitido por el servidor.',
+            'documentos.*.extensions' => 'Selecciona un archivo PDF, XLS o XLSX.',
+            'documentos.*.max' => 'El archivo no puede superar 10 MB.',
+        ])['documentos'] ?? [];
+        $documentos = array_filter($documentos);
+
+        foreach ($documentos as $tipo => $archivo) {
+            $extension = strtolower($archivo->getClientOriginalExtension());
+            $request->validate(["documentos.$tipo" => "mimes:$extension"], [
+                "documentos.$tipo.mimes" => 'El contenido del archivo debe coincidir con su extensión.',
+            ]);
+        }
+
+        return $documentos;
+    }
+
+    private function guardarContrato(Contrato $contrato, array $datosContrato, array $archivos): Contrato
+    {
+        $disco = Storage::disk('local');
+        $nuevos = [];
+        $reemplazados = [];
+
+        try {
+            foreach ($archivos as $tipo => $archivo) {
+                $extension = strtolower($archivo->getClientOriginalExtension());
+                $ruta = $disco->putFileAs('documentos-contratos', $archivo, Str::uuid() . '.' . $extension);
+                if ($ruta === false) {
+                    throw new \RuntimeException('No se pudo guardar el documento del contrato.');
+                }
+
+                $nuevos[$tipo] = [
+                    'ruta' => $ruta,
+                    'nombre' => str_replace(['%', '/', '\\'], '_', $archivo->getClientOriginalName()),
+                    'extension' => $extension,
+                ];
+            }
+
+            $contrato = DB::transaction(function () use ($contrato, $datosContrato, $nuevos, &$reemplazados) {
+                if ($contrato->exists) {
+                    $contrato = Contrato::whereKey($contrato->id)->lockForUpdate()->firstOrFail();
+                }
+
+                if ($nuevos) {
+                    $documentos = $contrato->documentos ?? [];
+                    $reemplazados = array_column(array_intersect_key($documentos, $nuevos), 'ruta');
+                    $contrato->forceFill(['documentos' => array_replace($documentos, $nuevos)]);
+                }
+
+                $contrato->fill($datosContrato)->save();
+                TotalContrato($contrato->id);
+
+                return $contrato;
+            });
+        } catch (\Throwable $e) {
+            $disco->delete(array_column($nuevos, 'ruta'));
+            throw $e;
+        }
+
+        $disco->delete($reemplazados);
+
+        return $contrato;
+    }
 
     /**
      * Remove the specified resource from storage.

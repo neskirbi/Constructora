@@ -682,6 +682,8 @@
                             </div>
                         </div>
                         
+                        @include('contratos.documentos', ['editable' => false])
+
                         <!-- SECCIÓN 7: AMPLIACIONES DE MONTO -->
                         <div class="form-section">
                         <h5 class="section-title">

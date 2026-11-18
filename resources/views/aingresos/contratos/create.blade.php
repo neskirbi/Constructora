@@ -184,7 +184,7 @@
                         </h5>
                     </div>
                     <div class="card-body">
-                        <form action="{{ route('contratos.store') }}" method="POST">
+                        <form action="{{ route('contratos.store') }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             
                             <!-- Sección 1: Información General -->
@@ -849,6 +849,8 @@
                                 </div>
                             </div>
                             
+                            @include('contratos.documentos', ['editable' => true, 'contrato' => null, 'botonGuardar' => 'Guardar Contrato'])
+
                             <!-- Botones de acción -->
                             <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                                 <div>
