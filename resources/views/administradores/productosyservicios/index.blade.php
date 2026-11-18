@@ -1,3 +1,4 @@
+@php $rutaPdfDisponible = \Illuminate\Support\Facades\Route::has('productosyservicios.pdf'); @endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -154,14 +155,14 @@
                                                 <div class="col-md-2">
                                                     <div class="label mb-1">Documentos</div>
                                                     <div class="d-flex flex-wrap gap-1">
-                                                        @if($producto->archivo_pdf_1)
+                                                        @if($rutaPdfDisponible && $producto->archivo_pdf_1)
                                                             <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1)]) }}"
                                                                target="_blank"
                                                                class="btn btn-sm btn-outline-danger">
                                                                 <i class="fas fa-file-pdf me-1"></i> Cédula de precio "incluir cotización"
                                                             </a>
                                                         @endif
-                                                        @if($producto->archivo_pdf_2)
+                                                        @if($rutaPdfDisponible && $producto->archivo_pdf_2)
                                                             <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2)]) }}"
                                                                target="_blank"
                                                                class="btn btn-sm btn-outline-danger">
@@ -170,6 +171,8 @@
                                                         @endif
                                                         @if(!$producto->archivo_pdf_1 && !$producto->archivo_pdf_2)
                                                             <span class="text-muted small">Sin documentos</span>
+                                                        @elseif(!$rutaPdfDisponible)
+                                                            <span class="text-muted small">Documentos no disponibles</span>
                                                         @endif
                                                     </div>
                                                 </div>

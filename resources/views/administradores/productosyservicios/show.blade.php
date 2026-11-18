@@ -1,3 +1,4 @@
+@php $rutaPdfDisponible = \Illuminate\Support\Facades\Route::has('productosyservicios.pdf'); @endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -123,7 +124,7 @@
                                             <small class="fw-bold">Cédula de precio "incluir cotización"</small>
                                         </div>
                                         <div class="card-body text-center">
-                                            @if($producto->archivo_pdf_1)
+                                            @if($rutaPdfDisponible && $producto->archivo_pdf_1)
                                                 @php $url1 = route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1)]); @endphp
 
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
@@ -151,7 +152,7 @@
                                                     </a>
                                                 </div>
                                             @else
-                                                <p class="text-muted small mb-0 py-4">Sin archivo</p>
+                                                <p class="text-muted small mb-0 py-4">{{ $producto->archivo_pdf_1 ? 'Documento no disponible' : 'Sin archivo' }}</p>
                                             @endif
                                         </div>
                                     </div>
@@ -164,7 +165,7 @@
                                             <small class="fw-bold">Análisis de precios unitarios</small>
                                         </div>
                                         <div class="card-body text-center">
-                                            @if($producto->archivo_pdf_2)
+                                            @if($rutaPdfDisponible && $producto->archivo_pdf_2)
                                                 @php $url2 = route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2)]); @endphp
 
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
@@ -192,7 +193,7 @@
                                                     </a>
                                                 </div>
                                             @else
-                                                <p class="text-muted small mb-0 py-4">Sin archivo</p>
+                                                <p class="text-muted small mb-0 py-4">{{ $producto->archivo_pdf_2 ? 'Documento no disponible' : 'Sin archivo' }}</p>
                                             @endif
                                         </div>
                                     </div>
@@ -207,7 +208,7 @@
     </div>
 
     <!-- ===== MODALES PDF ===== -->
-    @if($producto->archivo_pdf_1)
+    @if($rutaPdfDisponible && $producto->archivo_pdf_1)
     <div class="modal fade" id="modalPdf1" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content">
@@ -233,7 +234,7 @@
     </div>
     @endif
 
-    @if($producto->archivo_pdf_2)
+    @if($rutaPdfDisponible && $producto->archivo_pdf_2)
     <div class="modal fade" id="modalPdf2" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content">
