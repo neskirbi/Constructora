@@ -15,17 +15,6 @@ class ProductosServiciosController extends Controller
      */
        public function index(Request $request)
     {
-        $carpeta = public_path('pdf/productosyservicios');
-
-$archivos = glob($carpeta . '/*.pdf');
-
-dd([
-    'archivo' => $archivos[0] ?? null,
-    'existe' => isset($archivos[0]) && is_file($archivos[0]),
-    'url_asset' => isset($archivos[0])
-        ? asset('pdf/productosyservicios/' . basename($archivos[0]))
-        : null,
-]);
         $search = $request->get('search');
 
         $productos = ProductoServicio::when($search, function($query, $search) {
