@@ -2,8 +2,8 @@
 
 use App\Models\Administrador;
 use App\Models\AIngreso;
-use App\Models\Adestajo;
-use App\Models\Acompra;
+use App\Models\ADestajo;
+use App\Models\ACompra;
 use App\Models\Contrato;
 use App\Models\Ingreso;
 use App\Models\AmpliacionMonto;
