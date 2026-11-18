@@ -15,7 +15,27 @@ class ProductosServiciosController extends Controller
      */
        public function index(Request $request)
     {
-        $search = $request->get('search');
+        dd([
+    'asset()' => asset(''),
+
+    'asset_pdf' => asset('pdf/productosyservicios'),
+
+    'public_path()' => public_path(),
+
+    'public_path_pdf' => public_path('pdf/productosyservicios'),
+
+    'base_path()' => base_path(),
+
+    'base_path_pdf' => base_path('public/pdf/productosyservicios'),
+
+    'storage_path()' => storage_path(),
+
+    'storage_path_pdf' => storage_path('app/public/pdf/productosyservicios'),
+
+    'document_root' => $_SERVER['DOCUMENT_ROOT'] ?? 'No disponible',
+
+    'carpeta_existe' => is_dir(public_path('pdf/productosyservicios')),
+]);
 
         $productos = ProductoServicio::when($search, function($query, $search) {
                 return $query->where('clave', 'LIKE', "%{$search}%")
