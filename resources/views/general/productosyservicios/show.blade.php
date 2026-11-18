@@ -187,7 +187,7 @@
 
                                                 @if($producto->archivo_pdf_1)
                                                     <div class="mt-2">
-                                                        <a href="{{ asset($producto->archivo_pdf_1) }}" 
+                                                        <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1)]) }}"
                                                            target="_blank" 
                                                            class="btn btn-sm btn-outline-danger">
                                                             <i class="fas fa-file-pdf me-1"></i> Ver PDF actual
@@ -211,7 +211,7 @@
 
                                                 @if($producto->archivo_pdf_2)
                                                     <div class="mt-2">
-                                                        <a href="{{ asset($producto->archivo_pdf_2) }}" 
+                                                        <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2)]) }}"
                                                            target="_blank" 
                                                            class="btn btn-sm btn-outline-danger">
                                                             <i class="fas fa-file-pdf me-1"></i> Ver PDF actual

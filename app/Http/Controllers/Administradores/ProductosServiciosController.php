@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Administradores;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProductoServicio;
+use App\Services\ProductosServiciosPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -116,14 +117,7 @@ class ProductosServiciosController extends Controller
      */
     public function edit($id)
     {
-        $producto = ProductoServicio::find($id);
-        
-        if (!$producto) {
-            return redirect()->route('productosyservicios.index')
-                ->with('error', 'Producto/Servicio no encontrado');
-        }
-
-        return view('administradores.productosyservicios.edit', compact('producto'));
+        return $this->show($id);
     }
 
     /**
@@ -171,7 +165,7 @@ class ProductosServiciosController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(ProductosServiciosPdf $pdf, $id)
     {
         $producto = ProductoServicio::find($id);
         
@@ -182,11 +176,13 @@ class ProductosServiciosController extends Controller
 
         try {
             DB::beginTransaction();
+            $producto = ProductoServicio::lockForUpdate()->findOrFail($id);
             
             // Verificar si el producto está siendo usado en otras tablas
             $enUso = DB::table('csdetalles')->where('id_productoservicio', $id)->exists();
             
             if ($enUso) {
+                DB::rollBack();
                 return redirect()->route('productosyservicios.index')
                     ->with('error', 'No se puede eliminar el producto porque está siendo utilizado en csdetalles');
             }
@@ -195,13 +191,16 @@ class ProductosServiciosController extends Controller
 
             DB::commit();
 
-            return redirect()->route('productosyservicios.index')
-                ->with('success', 'Producto/Servicio eliminado correctamente');
-
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->route('productosyservicios.index')
                 ->with('error', 'Error al eliminar el producto: ' . $e->getMessage());
         }
+
+        $pdf->borrar($producto->archivo_pdf_1);
+        $pdf->borrar($producto->archivo_pdf_2);
+
+        return redirect()->route('productosyservicios.index')
+            ->with('success', 'Producto/Servicio eliminado correctamente');
     }
 }

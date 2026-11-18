@@ -124,7 +124,7 @@
                                         </div>
                                         <div class="card-body text-center">
                                             @if($producto->archivo_pdf_1)
-                                                @php $url1 = asset($producto->archivo_pdf_1); @endphp
+                                                @php $url1 = route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1)]); @endphp
 
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
                                                     <iframe src="{{ $url1 }}#toolbar=0&navpanes=0&scrollbar=0"
@@ -139,7 +139,7 @@
                                                             data-bs-target="#modalPdf1">
                                                         <i class="fas fa-expand me-1"></i> Ver grande
                                                     </button>
-                                                    <a href="{{ $url1 }}"
+                                                    <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1), 'descargar' => 1]) }}"
                                                        download
                                                        class="btn btn-sm btn-outline-secondary">
                                                         <i class="fas fa-download me-1"></i> Descargar
@@ -165,7 +165,7 @@
                                         </div>
                                         <div class="card-body text-center">
                                             @if($producto->archivo_pdf_2)
-                                                @php $url2 = asset($producto->archivo_pdf_2); @endphp
+                                                @php $url2 = route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2)]); @endphp
 
                                                 <div class="mb-3 border rounded overflow-hidden" style="height: 220px; background: #f8f9fa;">
                                                     <iframe src="{{ $url2 }}#toolbar=0&navpanes=0&scrollbar=0"
@@ -180,7 +180,7 @@
                                                             data-bs-target="#modalPdf2">
                                                         <i class="fas fa-expand me-1"></i> Ver grande
                                                     </button>
-                                                    <a href="{{ $url2 }}"
+                                                    <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2), 'descargar' => 1]) }}"
                                                        download
                                                        class="btn btn-sm btn-outline-secondary">
                                                         <i class="fas fa-download me-1"></i> Descargar
@@ -218,12 +218,12 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-0">
-                    <iframe src="{{ asset($producto->archivo_pdf_1) }}"
+                    <iframe src="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1)]) }}"
                             style="width: 100%; height: 80vh; border: 0;"
                             title="Cédula de precio &quot;incluir cotización&quot;"></iframe>
                 </div>
                 <div class="modal-footer">
-                    <a href="{{ asset($producto->archivo_pdf_1) }}" download class="btn btn-outline-secondary">
+                    <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_1), 'descargar' => 1]) }}" download class="btn btn-outline-secondary">
                         <i class="fas fa-download me-1"></i> Descargar
                     </a>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
@@ -244,12 +244,12 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-0">
-                    <iframe src="{{ asset($producto->archivo_pdf_2) }}"
+                    <iframe src="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2)]) }}"
                             style="width: 100%; height: 80vh; border: 0;"
                             title="Análisis de precios unitarios"></iframe>
                 </div>
                 <div class="modal-footer">
-                    <a href="{{ asset($producto->archivo_pdf_2) }}" download class="btn btn-outline-secondary">
+                    <a href="{{ route('productosyservicios.pdf', ['archivo' => basename($producto->archivo_pdf_2), 'descargar' => 1]) }}" download class="btn btn-outline-secondary">
                         <i class="fas fa-download me-1"></i> Descargar
                     </a>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>

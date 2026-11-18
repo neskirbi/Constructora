@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Los PDF de Productos y Servicios se sirven por una ruta autenticada.
+    RewriteRule ^pdf/productosyservicios(?:/|$) - [F,NC,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
