@@ -15,17 +15,6 @@ class ProductosServiciosController extends Controller
      */
        public function index(Request $request)
     {
-        $carpeta = public_path('pdf/productosyservicios');
-
-dd([
-    'ruta' => $carpeta,
-    'existe' => is_dir($carpeta),
-    'lectura' => is_readable($carpeta),
-    'escritura' => is_writable($carpeta),
-    'archivos' => is_dir($carpeta)
-        ? array_slice(scandir($carpeta), 2, 10)
-        : [],
-]);
         $search = $request->get('search');
 
         $productos = ProductoServicio::when($search, function($query, $search) {
