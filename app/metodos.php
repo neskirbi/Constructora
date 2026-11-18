@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Administrador;
-use App\Models\Aingreso;
+use App\Models\AIngreso;
 use App\Models\Adestajo;
 use App\Models\Acompra;
 use App\Models\Contrato;
