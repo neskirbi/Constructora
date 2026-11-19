@@ -16,9 +16,10 @@ use App\Mcp\Tools\ResumenIntegralObraTool;
 use App\Mcp\Tools\AnalisisFinancieroObraTool;
 use App\Mcp\Tools\DetectarAnomaliasTool;
 use App\Mcp\Tools\ReporteEjecutivoIngresosTool;
+use App\Mcp\Tools\EstadisticasConstructoraTool;
 
 #[Name('Sistema Constructora')]
-#[Instructions('Servidor de consulta de contratos, obras, ingresos, compras y reportes ejecutivos. Los importes contratados no equivalen a ingresos cobrados.')]
+#[Instructions('Servidor de consulta de contratos, obras, ingresos, compras y reportes ejecutivos. Usa estadisticas-constructora-tool para acumulados globales, rankings y comparativos. Usa las herramientas de consulta para ver detalles. Los importes contratados no equivalen a ingresos cobrados.')]
 class SistemaConstructoraServer extends Server
 {
     protected array $tools = [
@@ -33,5 +34,6 @@ class SistemaConstructoraServer extends Server
         AnalisisFinancieroObraTool::class,
         DetectarAnomaliasTool::class,
         ReporteEjecutivoIngresosTool::class,
+        EstadisticasConstructoraTool::class,
     ];
 }

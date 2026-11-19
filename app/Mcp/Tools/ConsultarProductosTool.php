@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 #[Description('Consulta el catálogo de productos y servicios de la constructora. Permite buscar por clave, descripción o filtrar por estatus de ejecución.')]
 class ConsultarProductosTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -21,6 +23,7 @@ class ConsultarProductosTool extends Tool
                 ->description('Palabra clave en la descripción del producto o servicio (opcional)'),
             'estatus_ejecucion' => $schema->string()
                 ->description('Filtrar por estatus de ejecución (ej. por_ejecutar, ejecutado) (opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de productos a devolver (por defecto 10)'),
         ];
@@ -32,7 +35,8 @@ class ConsultarProductosTool extends Tool
             'clave'              => 'nullable|string',
             'descripcion'        => 'nullable|string',
             'estatus_ejecucion'  => 'nullable|string',
-            'limite'             => 'nullable|integer|max:50',
+            'limite'             => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('productosyservicios');
@@ -49,10 +53,14 @@ class ConsultarProductosTool extends Tool
             $query->where('estatus_ejecucion', $validated['estatus_ejecucion']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
+        $totalRegistros = $paginado ? (clone $query)->count() : 0;
         $productos = $query->orderByDesc('created_at')
-            ->limit($limite)
+            ->orderBy('id')
+            ->forPage($pagina, $limite)
             ->get([
                 'id',
                 'clave',
@@ -63,7 +71,7 @@ class ConsultarProductosTool extends Tool
                 'estatus_ejecucion'
             ]);
 
-        if ($productos->isEmpty()) {
+        if (!$paginado && $productos->isEmpty()) {
             return Response::text("No se encontraron productos o servicios con los filtros proporcionados.");
         }
 
@@ -78,8 +86,13 @@ class ConsultarProductosTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalRegistros),
+                'productos' => $resultado,
+            ]);
+        }
+
+        return $this->responderListado($resultado);
     }
 }

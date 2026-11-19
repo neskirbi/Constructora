@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 #[Description('Consulta los destajos (órdenes de trabajo/subcontratos) de la constructora. Permite filtrar por contrato, por proveedor o ver los detalles (conceptos) de un destajo específico.')]
 class ConsultarDestajosTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -21,6 +23,7 @@ class ConsultarDestajosTool extends Tool
                 ->description('ID del proveedor para filtrar (opcional)'),
             'consecutivo' => $schema->integer()
                 ->description('Número consecutivo del destajo (opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de destajos a devolver (por defecto 10)'),
         ];
@@ -32,7 +35,8 @@ class ConsultarDestajosTool extends Tool
             'id_contrato'  => 'nullable|string',
             'id_proveedor' => 'nullable|string',
             'consecutivo'  => 'nullable|integer',
-            'limite'       => 'nullable|integer|max:50',
+            'limite'       => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('destajos')
@@ -61,22 +65,27 @@ class ConsultarDestajosTool extends Tool
             $query->where('destajos.consecutivo', $validated['consecutivo']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
+        $totalRegistros = $paginado ? (clone $query)->count() : 0;
         $destajos = $query->orderByDesc('destajos.created_at')
-            ->limit($limite)
+            ->orderBy('destajos.id')
+            ->forPage($pagina, $limite)
             ->get();
 
-        if ($destajos->isEmpty()) {
+        if (!$paginado && $destajos->isEmpty()) {
             return Response::text("No se encontraron destajos con los filtros proporcionados.");
         }
 
-        $resultado = $destajos->map(function ($d) {
-            
-            // Buscamos los conceptos de este destajo
-            $detalles = DB::table('destajodetalles')
-                ->where('id_destajo', $d->id)
-                ->get(['clave', 'descripcion', 'unidades', 'cantidad', 'ult_costo']);
+        $conceptos = DB::table('destajodetalles')
+            ->whereIn('id_destajo', $destajos->pluck('id'))
+            ->get(['id_destajo', 'clave', 'descripcion', 'unidades', 'cantidad', 'ult_costo'])
+            ->groupBy('id_destajo');
+
+        $resultado = $destajos->map(function ($d) use ($conceptos) {
+            $detalles = $conceptos->get($d->id, collect());
 
             return [
                 'id_destajo'      => $d->id,
@@ -100,8 +109,13 @@ class ConsultarDestajosTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalRegistros),
+                'destajos' => $resultado,
+            ]);
+        }
+
+        return $this->responderListado($resultado);
     }
 }

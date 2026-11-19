@@ -13,6 +13,8 @@ use Carbon\Carbon;
 #[Description('Consulta las órdenes de compra de la constructora. Permite filtrar por contrato, por proveedor, por rango de fechas o por estado de facturación.')]
 class ConsultarComprasTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -26,6 +28,7 @@ class ConsultarComprasTool extends Tool
                 ->description('Fecha de inicio para filtrar las compras (formato Y-m-d, opcional)'),
             'fecha_fin' => $schema->string()
                 ->description('Fecha final para filtrar las compras (formato Y-m-d, opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de compras a devolver (por defecto 10)'),
         ];
@@ -39,7 +42,8 @@ class ConsultarComprasTool extends Tool
             'solo_sin_factura' => 'nullable|boolean',
             'fecha_inicio'     => 'nullable|date_format:Y-m-d',
             'fecha_fin'        => 'nullable|date_format:Y-m-d|after_or_equal:fecha_inicio',
-            'limite'           => 'nullable|integer|max:50',
+            'limite'           => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('compras')
@@ -80,13 +84,17 @@ class ConsultarComprasTool extends Tool
             $query->whereDate('compras.created_at', '<=', $validated['fecha_fin']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
+        $totalRegistros = $paginado ? (clone $query)->count() : 0;
         $compras = $query->orderByDesc('compras.created_at')
-            ->limit($limite)
+            ->orderBy('compras.id')
+            ->forPage($pagina, $limite)
             ->get();
 
-        if ($compras->isEmpty()) {
+        if (!$paginado && $compras->isEmpty()) {
             return Response::text("No se encontraron compras con los filtros proporcionados.");
         }
 
@@ -105,8 +113,13 @@ class ConsultarComprasTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalRegistros),
+                'compras' => $resultado,
+            ]);
+        }
+
+        return $this->responderListado($resultado);
     }
 }

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 #[Description('Consulta el directorio de proveedores y proveedores de servicios de la constructora. Permite buscar por nombre, especialidad o filtrar por estatus.')]
 class ConsultarProveedoresTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -21,6 +23,7 @@ class ConsultarProveedoresTool extends Tool
                 ->description('Especialidad del proveedor (ej. Acero, Concreto) (opcional)'),
             'solo_activos' => $schema->boolean()
                 ->description('Si es true, solo devuelve proveedores activos (opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de proveedores a devolver (por defecto 10)'),
         ];
@@ -32,10 +35,13 @@ class ConsultarProveedoresTool extends Tool
             'nombre'       => 'nullable|string',
             'especialidad' => 'nullable|string',
             'solo_activos' => 'nullable|boolean',
-            'limite'       => 'nullable|integer|max:50',
+            'limite'       => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
         $resultados = [];
 
         // 1. Consultar Proveedores (Insumos)
@@ -51,7 +57,9 @@ class ConsultarProveedoresTool extends Tool
             $queryInsumos->where('estatus', 1);
         }
 
-        $insumos = $queryInsumos->limit($limite)->get([
+        $totalInsumos = $paginado ? (clone $queryInsumos)->count() : 0;
+        $offset = ($pagina - 1) * $limite;
+        $insumos = $queryInsumos->orderBy('id')->offset($offset)->limit($limite)->get([
             'id', 'clave', 'nombre', 'telefono', 'especialidad', 'estatus'
         ]);
 
@@ -79,7 +87,9 @@ class ConsultarProveedoresTool extends Tool
             $queryServicios->where('estatus', 'activo'); // En servicios el estatus es string
         }
 
-        $servicios = $queryServicios->limit($limite)->get([
+        $totalServicios = $paginado ? (clone $queryServicios)->count() : 0;
+        $espacio = $paginado ? $limite - $insumos->count() : $limite;
+        $servicios = $queryServicios->orderBy('id')->offset(max(0, $offset - $totalInsumos))->limit($espacio)->get([
             'id', 'clave', 'nombre', 'telefono', 'especialidad', 'estatus'
         ]);
 
@@ -94,12 +104,17 @@ class ConsultarProveedoresTool extends Tool
             ];
         }
 
-        if (empty($resultados)) {
+        if (!$paginado && empty($resultados)) {
             return Response::text("No se encontraron proveedores con los filtros proporcionados.");
         }
 
-        return Response::text(
-            json_encode($resultados, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalInsumos + $totalServicios),
+                'proveedores' => $resultados,
+            ]);
+        }
+
+        return $this->responderListado($resultados);
     }
 }

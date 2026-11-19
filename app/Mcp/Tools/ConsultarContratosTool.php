@@ -13,6 +13,8 @@ use Carbon\Carbon;
 #[Description('Consulta los contratos y obras de la constructora. Permite filtrar por cliente, nombre de obra, rango de fechas de terminación o estatus (activos).')]
 class ConsultarContratosTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -26,6 +28,7 @@ class ConsultarContratosTool extends Tool
                 ->description('Fecha de inicio para filtrar la fecha de terminación de los contratos (formato Y-m-d, opcional)'),
             'fecha_fin' => $schema->string()
                 ->description('Fecha final para filtrar la fecha de terminación de los contratos (formato Y-m-d, opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de contratos a devolver (por defecto 10)'),
         ];
@@ -40,6 +43,7 @@ class ConsultarContratosTool extends Tool
             'fecha_inicio' => 'nullable|date_format:Y-m-d',
             'fecha_fin'    => 'nullable|date_format:Y-m-d|after_or_equal:fecha_inicio',
             'limite'       => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('contratos');
@@ -66,12 +70,15 @@ class ConsultarContratosTool extends Tool
             $query->whereDate('fecha_terminacion_obra', '<=', $validated['fecha_fin']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
         $totalRegistros = (clone $query)->count();
 
         $contratos = $query->orderByDesc('created_at')
-            ->limit($limite)
+            ->orderBy('id')
+            ->forPage($pagina, $limite)
             ->get([
                 'id',
                 'consecutivo',
@@ -86,7 +93,7 @@ class ConsultarContratosTool extends Tool
                 'fecha_terminacion_obra'
             ]);
 
-        if ($contratos->isEmpty()) {
+        if (!$paginado && $contratos->isEmpty()) {
             return Response::text("No se encontraron contratos con los filtros proporcionados.");
         }
 
@@ -106,8 +113,11 @@ class ConsultarContratosTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode(['total_registros' => $totalRegistros, 'mostrados' => $resultado->count(), 'contratos' => $resultado], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        $resultado = ['total_registros' => $totalRegistros, 'mostrados' => $resultado->count(), 'contratos' => $resultado];
+        if ($paginado) {
+            $resultado += $this->paginaListado($validated, $totalRegistros);
+        }
+
+        return $this->responderListado($resultado);
     }
 }

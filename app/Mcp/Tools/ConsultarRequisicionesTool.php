@@ -13,6 +13,8 @@ use Carbon\Carbon;
 #[Description('Consulta las requisiciones de material de la constructora. Permite filtrar por contrato, por estatus de procesamiento o por rango de fechas.')]
 class ConsultarRequisicionesTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -24,6 +26,7 @@ class ConsultarRequisicionesTool extends Tool
                 ->description('Fecha de inicio de solicitud para filtrar (formato Y-m-d, opcional)'),
             'fecha_fin' => $schema->string()
                 ->description('Fecha final de solicitud para filtrar (formato Y-m-d, opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de requisiciones a devolver (por defecto 10)'),
         ];
@@ -36,7 +39,8 @@ class ConsultarRequisicionesTool extends Tool
             'procesada'    => 'nullable|boolean',
             'fecha_inicio' => 'nullable|date_format:Y-m-d',
             'fecha_fin'    => 'nullable|date_format:Y-m-d|after_or_equal:fecha_inicio',
-            'limite'       => 'nullable|integer|max:50',
+            'limite'       => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('requisiciones')
@@ -68,22 +72,27 @@ class ConsultarRequisicionesTool extends Tool
             $query->whereDate('requisiciones.fecha_solicitud', '<=', $validated['fecha_fin']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
+        $totalRegistros = $paginado ? (clone $query)->count() : 0;
         $requisiciones = $query->orderByDesc('requisiciones.fecha_solicitud')
-            ->limit($limite)
+            ->orderBy('requisiciones.id')
+            ->forPage($pagina, $limite)
             ->get();
 
-        if ($requisiciones->isEmpty()) {
+        if (!$paginado && $requisiciones->isEmpty()) {
             return Response::text("No se encontraron requisiciones con los filtros proporcionados.");
         }
 
-        // Mapeamos e incluimos los materiales solicitados de cada requisición
-        $resultado = $requisiciones->map(function ($r) {
-            
-            $detalles = DB::table('requisicion_detalle')
-                ->where('requisicion_id', $r->id)
-                ->get(['clave', 'descripcion', 'unidad', 'cantidad']);
+        $materiales = DB::table('requisicion_detalle')
+            ->whereIn('requisicion_id', $requisiciones->pluck('id'))
+            ->get(['requisicion_id', 'clave', 'descripcion', 'unidad', 'cantidad'])
+            ->groupBy('requisicion_id');
+
+        $resultado = $requisiciones->map(function ($r) use ($materiales) {
+            $detalles = $materiales->get($r->id, collect());
 
             return [
                 'consecutivo'    => $r->consecutivo,
@@ -104,8 +113,13 @@ class ConsultarRequisicionesTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalRegistros),
+                'requisiciones' => $resultado,
+            ]);
+        }
+
+        return $this->responderListado($resultado);
     }
 }

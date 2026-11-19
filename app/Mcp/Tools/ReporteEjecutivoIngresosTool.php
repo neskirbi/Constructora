@@ -34,7 +34,7 @@ class ReporteEjecutivoIngresosTool extends Tool
             'empresa' => 'nullable|string|max:200',
             'incluir_detalle' => 'nullable|boolean',
             'limite' => 'nullable|integer|min:1|max:100',
-            'pagina' => 'nullable|integer|min:1',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         // Agregar por contrato ANTES del JOIN evita multiplicar importes cuando
@@ -110,6 +110,7 @@ class ReporteEjecutivoIngresosTool extends Tool
                 ->selectRaw('COALESCE(i.liquido_cobrado,0) AS liquido_cobrado')
                 ->selectRaw('COALESCE(i.liquido_pendiente,0) AS liquido_pendiente')
                 ->orderBy('c.consecutivo')
+                ->orderBy('c.id')
                 ->offset(($pagina - 1) * $limite)
                 ->limit($limite)
                 ->get();
@@ -169,6 +170,7 @@ class ReporteEjecutivoIngresosTool extends Tool
                 'pagina' => $pagina,
                 'limite' => $limite,
                 'total_contratos' => $totalContratos,
+                'total_registros' => $totalContratos,
                 'total_paginas' => (int) ceil($totalContratos / $limite),
                 'detalle_incluido' => (bool) ($p['incluir_detalle'] ?? true),
             ],

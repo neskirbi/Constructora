@@ -13,6 +13,8 @@ use Carbon\Carbon;
 #[Description('Consulta las estimaciones e ingresos de la constructora. Permite filtrar por contrato, por número de estimación, por estatus de cobro o por rango de fechas.')]
 class ConsultarIngresosTool extends Tool
 {
+    use PaginaListado;
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -24,6 +26,7 @@ class ConsultarIngresosTool extends Tool
                 ->description('Fecha de inicio del periodo para filtrar (formato Y-m-d, opcional)'),
             'fecha_fin' => $schema->string()
                 ->description('Fecha final del periodo para filtrar (formato Y-m-d, opcional)'),
+            'pagina' => $schema->integer()->description('Página desde 1. Enviar para obtener datos y metadatos de paginación.'),
             'limite' => $schema->integer()
                 ->description('Número máximo de estimaciones a devolver (por defecto 10)'),
         ];
@@ -36,7 +39,8 @@ class ConsultarIngresosTool extends Tool
             'no_estimacion' => 'nullable|string',
             'fecha_inicio'  => 'nullable|date_format:Y-m-d',
             'fecha_fin'     => 'nullable|date_format:Y-m-d|after_or_equal:fecha_inicio',
-            'limite'        => 'nullable|integer|max:50',
+            'limite'        => 'nullable|integer|min:1|max:50',
+            'pagina' => 'nullable|integer|min:1|max:2147483647',
         ]);
 
         $query = DB::table('ingresos');
@@ -58,10 +62,14 @@ class ConsultarIngresosTool extends Tool
             $query->whereDate('periodo_al', '<=', $validated['fecha_fin']);
         }
 
-        $limite = $validated['limite'] ?? 10;
+        $limite = (int) ($validated['limite'] ?? 10);
+        $pagina = (int) ($validated['pagina'] ?? 1);
+        $paginado = isset($validated['pagina']);
 
+        $totalRegistros = $paginado ? (clone $query)->count() : 0;
         $ingresos = $query->orderByDesc('created_at')
-            ->limit($limite)
+            ->orderBy('id')
+            ->forPage($pagina, $limite)
             ->get([
                 'id_contrato',
                 'no_estimacion',
@@ -77,7 +85,7 @@ class ConsultarIngresosTool extends Tool
                 'status'
             ]);
 
-        if ($ingresos->isEmpty()) {
+        if (!$paginado && $ingresos->isEmpty()) {
             return Response::text("No se encontraron estimaciones con los filtros proporcionados.");
         }
 
@@ -97,8 +105,13 @@ class ConsultarIngresosTool extends Tool
             ];
         });
 
-        return Response::text(
-            json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
-        );
+        if ($paginado) {
+            return $this->responderListado([
+                ...$this->paginaListado($validated, $totalRegistros),
+                'ingresos' => $resultado,
+            ]);
+        }
+
+        return $this->responderListado($resultado);
     }
 }
