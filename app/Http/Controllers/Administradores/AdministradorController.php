@@ -108,6 +108,7 @@ class AdministradorController extends Controller
     public function crearUsuarioIa()
     {
         return view('administradores.administradores.create-usuario-ia', [
+            'usuarioIa' => null,
             'altaDisponible' => Schema::hasTable('usuarios_ia') && Schema::hasTable('accesos_ia'),
         ]);
     }
@@ -116,18 +117,7 @@ class AdministradorController extends Controller
     {
         abort_unless(Schema::hasTable('usuarios_ia') && Schema::hasTable('accesos_ia'), 503);
 
-        $datos = $request->validate([
-            'nombres' => ['required', 'string', 'max:150'],
-            'apellidos' => ['required', 'string', 'max:150'],
-            'puesto' => ['required', 'string', 'max:150'],
-            'mail' => ['required', 'email', 'max:50'],
-        ]);
-        $datos['mail'] = strtolower($datos['mail']);
-
-        if (ValidarMail($datos['mail'])['existe']) {
-            throw ValidationException::withMessages(['mail' => 'Este correo ya está registrado.']);
-        }
-
+        $datos = $this->validarDatosUsuarioIa($request);
         $temporal = GenerarPass();
 
         try {
@@ -153,6 +143,62 @@ class AdministradorController extends Controller
 
         return redirect()->route('administradores.index')
             ->with('success', 'Cuenta de IA creada.');
+    }
+
+    public function editarUsuarioIa(UsuarioIa $usuarioIa)
+    {
+        return view('administradores.administradores.create-usuario-ia', [
+            'usuarioIa' => $usuarioIa,
+            'altaDisponible' => true,
+        ]);
+    }
+
+    public function actualizarUsuarioIa(Request $request, UsuarioIa $usuarioIa)
+    {
+        $datos = $this->validarDatosUsuarioIa($request, $usuarioIa);
+
+        try {
+            $usuarioIa->update($datos);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['mail' => 'Este correo ya está registrado.']);
+        }
+
+        return redirect()->route('usuarios-ia.edit', $usuarioIa)->with('success', 'Cuenta de IA actualizada.');
+    }
+
+    public function eliminarUsuarioIa(UsuarioIa $usuarioIa)
+    {
+        DB::transaction(function () use ($usuarioIa) {
+            $cuenta = UsuarioIa::query()->lockForUpdate()->findOrFail($usuarioIa->getKey());
+            $auth = app(AutenticacionMcp::class);
+
+            if (Schema::hasTable('accesos_ia')) {
+                $auth->permiso($cuenta->getTable(), $cuenta->getKey())->delete();
+            }
+
+            $auth->revocar($cuenta->getTable(), $cuenta->getKey());
+            $cuenta->delete();
+        });
+
+        return redirect()->route('administradores.index')->with('success', 'Cuenta de IA eliminada.');
+    }
+
+    private function validarDatosUsuarioIa(Request $request, ?UsuarioIa $usuarioIa = null): array
+    {
+        $datos = $request->validate([
+            'nombres' => ['required', 'string', 'max:150'],
+            'apellidos' => ['required', 'string', 'max:150'],
+            'puesto' => ['required', 'string', 'max:150'],
+            'mail' => ['required', 'email', 'max:50'],
+        ]);
+        $datos['mail'] = strtolower($datos['mail']);
+
+        $cuenta = ValidarMail($datos['mail'])['modelo'];
+        if ($cuenta && !$cuenta->is($usuarioIa)) {
+            throw ValidationException::withMessages(['mail' => 'Este correo ya está registrado.']);
+        }
+
+        return $datos;
     }
 
     /**

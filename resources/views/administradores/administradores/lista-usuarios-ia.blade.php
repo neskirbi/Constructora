@@ -17,7 +17,7 @@
                             <th scope="col">Correo</th>
                             <th scope="col">Contraseña temporal</th>
                             <th scope="col">Fecha de registro</th>
-                            <th scope="col">Permiso</th>
+                            <th scope="col">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -41,7 +41,20 @@
                                     </div>
                                 </td>
                                 <td>{{ $usuarioIa->created_at->format('d/m/Y') }}</td>
-                                <td>@include('administradores.administradores.boton-acceso-ia', ['usuario' => $usuarioIa])</td>
+                                <td>
+                                    @include('administradores.administradores.boton-acceso-ia', ['usuario' => $usuarioIa])
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('usuarios-ia.edit', $usuarioIa) }}"
+                                       title="Editar" aria-label="Editar usuario de IA">
+                                        <i class="fas fa-edit" aria-hidden="true"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger delete-user-btn"
+                                            title="Eliminar" aria-label="Eliminar usuario de IA"
+                                            data-user-name="{{ $usuarioIa->nombres }} {{ $usuarioIa->apellidos }}"
+                                            data-user-type="Usuario exclusivo de IA"
+                                            data-delete-url="{{ route('usuarios-ia.destroy', $usuarioIa) }}">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

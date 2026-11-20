@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', function() {
             deleteUserInfo.textContent = `Vas a eliminar a ${userName} (${userType}) permanentemente.`;
             
             // Configurar la acción del formulario
-            deleteForm.action = `{{ url('administradores') }}/${userId}`;
+            deleteForm.action = button.dataset.deleteUrl || `{{ url('administradores') }}/${userId}`;
             
             // Mostrar el modal
             deleteModal.show();

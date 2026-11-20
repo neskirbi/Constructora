@@ -96,6 +96,12 @@ Route::middleware('auth:administradores')->group(function () {
         ->name('usuarios-ia.create');
     Route::post('usuarios-ia', 'App\Http\Controllers\Administradores\AdministradorController@guardarUsuarioIa')
         ->name('usuarios-ia.store');
+    Route::get('usuarios-ia/{usuarioIa}/edit', 'App\Http\Controllers\Administradores\AdministradorController@editarUsuarioIa')
+        ->name('usuarios-ia.edit');
+    Route::patch('usuarios-ia/{usuarioIa}', 'App\Http\Controllers\Administradores\AdministradorController@actualizarUsuarioIa')
+        ->name('usuarios-ia.update');
+    Route::delete('usuarios-ia/{usuarioIa}', 'App\Http\Controllers\Administradores\AdministradorController@eliminarUsuarioIa')
+        ->name('usuarios-ia.destroy');
 });
 
 Route::resource('acontratos', 'App\Http\Controllers\Administradores\ContratoController')
