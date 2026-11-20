@@ -435,12 +435,11 @@ class ContratoController extends Controller
     private function validarDocumentos(Request $request): array
     {
         $documentos = $request->validate([
-            'documentos' => 'sometimes|array:' . implode(',', array_keys(Contrato::DOCUMENTOS)),
-            'documentos.*' => ['bail', 'nullable', 'file', 'extensions:pdf,xls,xlsx', 'max:10240'],
+            'documentos' => 'sometimes|array:' . implode(',', Contrato::clavesDocumentos()),
+            'documentos.*' => ['bail', 'nullable', 'file', 'extensions:pdf,xls,xlsx'],
         ], [
             'documentos.*.uploaded' => 'No se pudo cargar el archivo. Verifica el tamaño permitido por el servidor.',
             'documentos.*.extensions' => 'Selecciona un archivo PDF, XLS o XLSX.',
-            'documentos.*.max' => 'El archivo no puede superar 10 MB.',
         ])['documentos'] ?? [];
         $documentos = array_filter($documentos);
 

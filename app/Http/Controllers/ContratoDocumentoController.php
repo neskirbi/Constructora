@@ -9,7 +9,7 @@ class ContratoDocumentoController extends Controller
 {
     public function show(string $id, string $tipo)
     {
-        abort_unless(array_key_exists($tipo, Contrato::DOCUMENTOS), 404);
+        abort_unless(in_array($tipo, Contrato::clavesDocumentos(), true), 404);
 
         $documento = Contrato::findOrFail($id)->documentos[$tipo] ?? null;
         $disco = Storage::disk('local');

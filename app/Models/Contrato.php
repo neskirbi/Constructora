@@ -16,6 +16,20 @@ class Contrato extends Model
         'catalogo_obra' => 'Catálogo de obra',
     ];
 
+    public const SUFIJOS_DOCUMENTOS = ['', '_2', '_3', '_4'];
+
+    public static function clavesDocumentos(): array
+    {
+        $claves = [];
+        foreach (array_keys(self::DOCUMENTOS) as $tipo) {
+            foreach (self::SUFIJOS_DOCUMENTOS as $sufijo) {
+                $claves[] = $tipo . $sufijo;
+            }
+        }
+
+        return $claves;
+    }
+
     protected $table = 'contratos';
     protected $primaryKey = 'id';
     public $incrementing = false;
