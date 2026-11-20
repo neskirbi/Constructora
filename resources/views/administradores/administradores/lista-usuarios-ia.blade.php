@@ -31,7 +31,7 @@
                                 <td>{{ $usuarioIa->mail }}</td>
                                 <td>
                                     <form method="POST" action="{{ route('usuarios-ia.contrasena-temporal', ['id' => $usuarioIa->getKey()]) }}"
-                                          onsubmit="event.preventDefault(); GenerarPass(event.submitter)">
+                                          data-generar-temporal-ia>
                                         @csrf
                                         <div class="input-group">
                                             <input type="text" class="form-control pass-temp-field" aria-label="Contraseña temporal"

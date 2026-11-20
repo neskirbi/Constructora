@@ -1,10 +1,7 @@
-function Url(){
-    if(window.location.origin.includes('localhost') || window.location.origin.includes('192.168')){
-        return window.location.origin+'/constructora/public/';
-    }else{
-       return window.location.origin+'/';
-    }
-} 
+function Url() {
+    const base = $('meta[name="app-base-url"]').attr('content') || window.location.origin;
+    return base.replace(/\/+$/, '') + '/';
+}
 function AppKey(){
     return 'cefa31fdcb2e11ec81768030496e73b5';
 }
@@ -62,6 +59,93 @@ function GenerarPass(element){
 }
 
 
+
+$(function () {
+    const $dialogo = $('#confirmarAccesoIa');
+    if (!$dialogo.length) {
+        return;
+    }
+
+    const dialogo = $dialogo[0];
+    const $form = $('#formAccesoIa');
+    const $guardar = $('#guardarAccesoIa');
+    const $error = $('#errorAccesoIa');
+    let $boton;
+    let guardando = false;
+
+    $(document).on('submit', '[data-generar-temporal-ia]', function (event) {
+        event.preventDefault();
+        GenerarPass($(this).find('button[type="submit"]')[0]);
+    });
+
+    $(document).on('click', '[data-abrir-acceso-ia]', function () {
+        $boton = $(this);
+        $('#usuarioAccesoIa').text($boton.attr('data-usuario'));
+
+        if ($guardar.length) {
+            const activo = $boton.attr('data-activo') === '1';
+            $form.attr('action', $boton.attr('data-url'));
+            $('#estadoAccesoIa').val(activo ? '0' : '1');
+            $('#tituloAccesoIa').text(activo ? 'Desactivar acceso a IA' : 'Activar acceso a IA');
+            $('#accionAccesoIa').text(activo ? 'desactivar' : 'activar');
+            $guardar.text(activo ? 'Confirmar desactivación' : 'Confirmar activación').prop('disabled', false);
+            $error.prop('hidden', true);
+        }
+
+        dialogo.showModal();
+    });
+
+    function mostrarError() {
+        $error.text('No se pudo guardar el permiso. Intenta de nuevo.').prop('hidden', false);
+    }
+
+    $form.on('submit', function (event) {
+        if (event.originalEvent?.submitter?.formMethod === 'dialog') {
+            if (guardando) {
+                event.preventDefault();
+            }
+            return;
+        }
+
+        event.preventDefault();
+        if (!$guardar.length || !$boton || guardando) {
+            return;
+        }
+
+        guardando = true;
+        $guardar.prop('disabled', true);
+        $error.prop('hidden', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            method: 'POST',
+            data: $form.serialize(),
+            dataType: 'json'
+        }).done(function (respuesta) {
+            const activo = respuesta.activo;
+            if (typeof activo !== 'boolean') {
+                mostrarError();
+                return;
+            }
+
+            $boton.attr('data-activo', activo ? '1' : '0')
+                .toggleClass('btn-success', activo)
+                .toggleClass('btn-outline-primary', !activo);
+            $boton.find('i').attr('class', activo ? 'fas fa-check' : 'fas fa-robot');
+            $boton.find('span').text(activo ? 'Acceso a IA activo' : 'Activar acceso a IA');
+            dialogo.close();
+        }).fail(mostrarError).always(function () {
+            guardando = false;
+            $guardar.prop('disabled', false);
+        });
+    });
+
+    $dialogo.on('cancel', function (event) {
+        if (guardando) {
+            event.preventDefault();
+        }
+    });
+});
 
 // ==============================================
 // FORMATO UNIVERSAL PARA INPUTS TYPE="NUMBER"
