@@ -1,7 +1,10 @@
-function Url() {
-    return new URL('./', document.baseURI).href;
-}
-
+function Url(){
+    if(window.location.origin.includes('localhost') || window.location.origin.includes('192.168')){
+        return window.location.origin+'/onstructora/public/';
+    }else{
+       return window.location.origin+'/';
+    }
+} 
 function AppKey(){
     return 'cefa31fdcb2e11ec81768030496e73b5';
 }
