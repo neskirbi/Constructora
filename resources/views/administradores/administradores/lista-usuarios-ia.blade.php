@@ -1,5 +1,3 @@
-@php($credencialIa = session('credencial_temporal_ia'))
-
 <section class="card mb-4 usuario-section" data-tipo="ia">
     <div class="card-header bg-secondary text-white">
         <h2 class="h5 mb-0">Usuarios exclusivos de IA ({{ $usuariosIa?->count() ?? 0 }})</h2>
@@ -30,20 +28,17 @@
                                 <td>{{ $usuarioIa->puesto }}</td>
                                 <td>{{ $usuarioIa->mail }}</td>
                                 <td>
-                                    <form method="POST" action="{{ route('usuarios-ia.contrasena-temporal', ['id' => $usuarioIa->getKey()]) }}"
-                                          data-generar-temporal-ia>
-                                        @csrf
-                                        <div class="input-group">
-                                            <input type="text" class="form-control pass-temp-field" aria-label="Contraseña temporal"
-                                                   value="{{ ($credencialIa['mail'] ?? null) === $usuarioIa->mail ? $credencialIa['password'] : 'Genera una contraseña temporal' }}" readonly>
-                                            <button type="submit" class="btn btn-outline-secondary"
-                                                    data-user-id="{{ $usuarioIa->getKey() }}" data-user-type="usuarios_ia"
-                                                    aria-label="Generar contraseña temporal para {{ $usuarioIa->nombres }} {{ $usuarioIa->apellidos }}"
-                                                    title="Generar contraseña temporal">
-                                                <i class="fas fa-sync-alt" aria-hidden="true"></i>
-                                            </button>
-                                        </div>
-                                    </form>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control pass-temp-field" aria-label="Contraseña temporal"
+                                               value="{{ $usuarioIa->temporalVisible() }}"
+                                               placeholder="Genera una contraseña temporal" readonly>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="GenerarPass(this)"
+                                                data-user-id="{{ $usuarioIa->getKey() }}" data-user-type="usuarios_ia"
+                                                aria-label="Generar contraseña temporal para {{ $usuarioIa->nombres }} {{ $usuarioIa->apellidos }}"
+                                                title="Generar contraseña temporal">
+                                            <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </td>
                                 <td>{{ $usuarioIa->created_at->format('d/m/Y') }}</td>
                                 <td>@include('administradores.administradores.boton-acceso-ia', ['usuario' => $usuarioIa])</td>

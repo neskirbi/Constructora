@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 use App\Models\Administrador;
@@ -48,17 +47,17 @@ class AdministradorController extends Controller
             : null;
         
         $usuariosIa = Schema::hasTable('usuarios_ia')
-            ? UsuarioIa::select('id', 'nombres', 'apellidos', 'puesto', 'mail', 'created_at')->orderBy('nombres')->get()
+            ? UsuarioIa::select('id', 'nombres', 'apellidos', 'puesto', 'mail', 'passtemp', 'created_at')->orderBy('nombres')->get()
             : null;
 
-        return view('administradores.administradores.index', compact(
+        return response()->view('administradores.administradores.index', compact(
             'administradores', 
             'ingresos', 
             'destajos', 
             'compras',
             'accesosIa',
             'usuariosIa'
-        ));
+        ))->header('Cache-Control', 'no-store');
     }
 
     public function actualizarAccesoIa(Request $request, string $tipo, string $id)
@@ -113,28 +112,6 @@ class AdministradorController extends Controller
         ]);
     }
 
-    public function generarTemporalUsuarioIa(Request $request, string $id)
-    {
-        abort_unless(Schema::hasTable('usuarios_ia'), 503);
-
-        $temporal = GenerarPass();
-        $usuario = DB::transaction(function () use ($id, $temporal) {
-            $usuario = UsuarioIa::query()->lockForUpdate()->findOrFail($id);
-            $usuario->passtemp = Hash::make($temporal);
-            $usuario->save();
-            app(AutenticacionMcp::class)->revocar($usuario->getTable(), $id);
-
-            return $usuario;
-        });
-
-        if ($request->expectsJson()) {
-            return response()->json(['passtemp' => $temporal])->header('Cache-Control', 'no-store');
-        }
-
-        return redirect()->route('administradores.index')
-            ->with('credencial_temporal_ia', ['mail' => $usuario->mail, 'password' => $temporal]);
-    }
-
     public function guardarUsuarioIa(Request $request)
     {
         abort_unless(Schema::hasTable('usuarios_ia') && Schema::hasTable('accesos_ia'), 503);
@@ -155,7 +132,7 @@ class AdministradorController extends Controller
 
         try {
             DB::transaction(function () use ($datos, $temporal) {
-                $usuario = UsuarioIa::create($datos + ['id' => GetUuid(), 'passtemp' => Hash::make($temporal)]);
+                $usuario = UsuarioIa::create($datos + ['id' => GetUuid(), 'passtemp' => $temporal]);
                 $ahora = now();
 
                 DB::table('accesos_ia')->insert([
@@ -175,8 +152,7 @@ class AdministradorController extends Controller
         }
 
         return redirect()->route('administradores.index')
-            ->with('success', 'Cuenta de IA creada.')
-            ->with('credencial_temporal_ia', ['mail' => $datos['mail'], 'password' => $temporal]);
+            ->with('success', 'Cuenta de IA creada.');
     }
 
     /**

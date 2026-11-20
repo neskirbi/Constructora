@@ -39,7 +39,7 @@
                                         </div>
                                     @endforeach
                                 </div>
-                                <p class="form-text mt-3">Al guardar se activará el permiso de IA y se mostrará la contraseña temporal una sola vez.</p>
+                                <p class="form-text mt-3">Al guardar se activará el permiso de IA y se mostrará la contraseña temporal en el Gestor de Usuarios.</p>
                                 <div class="d-flex justify-content-end gap-2">
                                     <a href="{{ route('administradores.index') }}" class="btn btn-secondary">Cancelar</a>
                                     <button type="submit" class="btn btn-primary" @disabled(!$altaDisponible)>Guardar usuario de IA</button>

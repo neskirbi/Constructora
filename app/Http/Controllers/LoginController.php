@@ -24,7 +24,7 @@ class LoginController extends Controller
             if(isset($user->passtemp) && $user->passtemp != '') {
                 // Si la contraseña ingresada coincide con el passtemp
                 $coincide = $esUsuarioIa
-                    ? is_string($password) && password_verify($password, $user->passtemp)
+                    ? is_string($password) && $user->verificaTemporal($password)
                     : $user->passtemp == $password;
                 if ($coincide) {
                     // Generar token único
@@ -39,7 +39,7 @@ class LoginController extends Controller
                             'modelClass' => $modelClass,
                             'email' => $user->mail,
                             'expires_at' => now()->addMinutes(30),
-                            'temporal_ia' => $esUsuarioIa ? $user->passtemp : null,
+                            'temporal_ia' => $esUsuarioIa ? hash('sha256', $user->passtemp) : null,
                         ]
                     ]);
                     
@@ -326,13 +326,18 @@ class LoginController extends Controller
             $temporal = $resetData['temporal_ia'] ?? '';
             session()->forget('password_reset');
 
-            if ($temporal === '' || password_verify($request->newPassword, $temporal)) {
+            $usuario = UsuarioIa::find($resetData['userId']);
+            if (!$usuario?->passtemp || !hash_equals($temporal, hash('sha256', $usuario->passtemp))) {
+                return redirect('/')->with('error', 'La contraseña temporal cambió. Inicia el restablecimiento de nuevo.');
+            }
+
+            if ($usuario->verificaTemporal($request->newPassword)) {
                 return redirect('/')->with('error', 'Inicia el restablecimiento de nuevo y elige una contraseña distinta de la temporal.');
             }
 
             $actualizado = UsuarioIa::whereKey($resetData['userId'])
                 ->where('mail', $resetData['email'])
-                ->where('passtemp', $temporal)
+                ->where('passtemp', $usuario->passtemp)
                 ->update([
                     'pass' => password_hash($request->newPassword, PASSWORD_DEFAULT),
                     'passtemp' => null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mcp\AutenticacionMcp;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,8 @@ class ApiController extends Controller
                 'administradores' => 'administradores', 
                 'aingresos' => 'aingresos',
                 'adestajos' => 'adestajos',
-                'acompras' => 'acompras'
+                'acompras' => 'acompras',
+                'usuarios_ia' => 'usuarios_ia',
             ];
             
             $tabla = $tablas[$userType] ?? null;
@@ -38,9 +40,14 @@ class ApiController extends Controller
             }
 
             // Actualizar la contraseña temporal
-            $actualizado = DB::table($tabla)
-                ->where('id', $userId)
-                ->update(['passtemp' => $passTemp]);
+            $actualizado = DB::transaction(function () use ($tabla, $userId, $passTemp) {
+                $actualizado = DB::table($tabla)->where('id', $userId)->update(['passtemp' => $passTemp]);
+                if ($actualizado && $tabla === 'usuarios_ia') {
+                    app(AutenticacionMcp::class)->revocar($tabla, $userId);
+                }
+
+                return $actualizado;
+            });
 
             if ($actualizado) {
                 return response()->json([
@@ -49,7 +56,7 @@ class ApiController extends Controller
                         'passtemp' => $passTemp,
                         'id' => $userId
                     ]
-                ]);
+                ])->header('Cache-Control', 'no-store');
             } else {
                 return response()->json([
                     'status' => 0,

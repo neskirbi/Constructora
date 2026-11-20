@@ -12,4 +12,19 @@ class UsuarioIa extends Authenticatable
     protected $authPasswordName = 'pass';
     protected $fillable = ['id', 'nombres', 'apellidos', 'puesto', 'mail', 'passtemp'];
     protected $hidden = ['pass', 'passtemp'];
+
+    public function temporalVisible(): ?string
+    {
+        return $this->passtemp && password_get_info($this->passtemp)['algo'] === null
+            ? $this->passtemp : null;
+    }
+
+    public function verificaTemporal(string $password): bool
+    {
+        $temporal = $this->temporalVisible();
+
+        return $temporal !== null
+            ? hash_equals($temporal, $password)
+            : password_verify($password, (string) $this->passtemp);
+    }
 }

@@ -10,7 +10,6 @@ function GenerarPass(element){
     
     const userId = $(element).data('user-id');
     const userType = $(element).data('user-type');
-    const form = userType === 'usuarios_ia' ? element.form : null;
     
     if (!userId) {
         alert('Error: ID de usuario no especificado');
@@ -28,19 +27,19 @@ function GenerarPass(element){
     $(element).prop('disabled', true);
     
     $.ajax({
-        headers: form ? { Accept: 'application/json' } : {
+        headers: {
             Accept: 'application/json',
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
         },
         async: true,
         method: 'post',
-        url: form ? form.action : Url() + "api/GenerarPass",
-        data: form ? $(form).serialize() : {
+        url: Url() + "api/GenerarPass",
+        data: {
             id: userId,
             tipo: userType
         }
     }).done(function(data) {
-        const temporal = form ? data.passtemp : (data.status == 1 ? data[0].passtemp : null);
+        const temporal = data.status == 1 ? data[0].passtemp : null;
         if (temporal) {
             // Actualizar el campo visualmente
             $(element).closest('.input-group').find('.pass-temp-field').val(temporal);
@@ -72,11 +71,6 @@ $(function () {
     const $error = $('#errorAccesoIa');
     let $boton;
     let guardando = false;
-
-    $(document).on('submit', '[data-generar-temporal-ia]', function (event) {
-        event.preventDefault();
-        GenerarPass($(this).find('button[type="submit"]')[0]);
-    });
 
     $(document).on('click', '[data-abrir-acceso-ia]', function () {
         $boton = $(this);

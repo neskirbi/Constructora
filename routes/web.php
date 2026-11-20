@@ -96,8 +96,6 @@ Route::middleware('auth:administradores')->group(function () {
         ->name('usuarios-ia.create');
     Route::post('usuarios-ia', 'App\Http\Controllers\Administradores\AdministradorController@guardarUsuarioIa')
         ->name('usuarios-ia.store');
-    Route::post('usuarios-ia/{id}/contrasena-temporal', 'App\Http\Controllers\Administradores\AdministradorController@generarTemporalUsuarioIa')
-        ->name('usuarios-ia.contrasena-temporal');
 });
 
 Route::resource('acontratos', 'App\Http\Controllers\Administradores\ContratoController')
