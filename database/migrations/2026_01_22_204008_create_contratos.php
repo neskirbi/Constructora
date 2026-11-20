@@ -15,6 +15,7 @@ class CreateContratos extends Migration
     {
         Schema::create('contratos', function (Blueprint $table) {
             $table->string('id',32)->unique();
+            $table->decimal('consecutivo', 20, 3)->nullable();
             $table->string('id_usuario',32)->default('');
             
              // Columnas del Excel
@@ -29,6 +30,10 @@ class CreateContratos extends Migration
             $table->decimal('subtotal', 15, 2)->nullable();
             $table->decimal('iva', 15, 2)->nullable();
             $table->decimal('total', 15, 2)->nullable();
+            $table->decimal('total_contrato', 20, 2)->default(0);
+            $table->decimal('total_facturado', 20, 2)->default(0);
+            $table->decimal('liquido_a_cobrar', 20, 2)->default(0);
+            $table->decimal('liquido_cobrado', 20, 2)->default(0);
              $table->decimal('porcentaje_anticipo', 10, 2)->nullable(); // AGREGAR
             $table->decimal('monto_anticipo', 15, 2)->nullable();
             $table->string('duracion')->nullable();

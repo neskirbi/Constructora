@@ -1,9 +1,5 @@
-function Url(){
-    if(window.location.origin.includes('localhost') || window.location.origin.includes('192.168')){
-        return window.location.origin+'/constructora/public/';
-    }else{
-       return window.location.origin+'/';
-    }
+function Url() {
+    return new URL('./', document.baseURI).href;
 }
 
 function AppKey(){
@@ -14,6 +10,7 @@ function GenerarPass(element){
     
     const userId = $(element).data('user-id');
     const userType = $(element).data('user-type');
+    const form = userType === 'usuarios_ia' ? element.form : null;
     
     if (!userId) {
         alert('Error: ID de usuario no especificado');
@@ -31,19 +28,22 @@ function GenerarPass(element){
     $(element).prop('disabled', true);
     
     $.ajax({
-        headers: { "APP-KEY": AppKey() },
+        headers: form ? { Accept: 'application/json' } : {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+        },
         async: true,
         method: 'post',
-        url: Url() + "api/GenerarPass",
-        data: { 
+        url: form ? form.action : Url() + "api/GenerarPass",
+        data: form ? $(form).serialize() : {
             id: userId,
             tipo: userType
         }
     }).done(function(data) {
-        console.log(data);
-        if (data.status == 1) {
+        const temporal = form ? data.passtemp : (data.status == 1 ? data[0].passtemp : null);
+        if (temporal) {
             // Actualizar el campo visualmente
-            $(element).closest('.input-group').find('.pass-temp-field').val(data[0].passtemp);
+            $(element).closest('.input-group').find('.pass-temp-field').val(temporal);
             //alert('Contraseña temporal generada: ' + data[0].passtemp);
         } else {
             alert('Error al generar la contraseña.');

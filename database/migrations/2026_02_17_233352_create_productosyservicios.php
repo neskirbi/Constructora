@@ -23,6 +23,9 @@ class CreateProductosyservicios extends Migration
 
             // Precio (ya lo tenías en la BD real)
             $table->decimal('precio', 20, 2)->default(0.00);
+            $table->string('id_proveedor', 32)->nullable();
+            $table->string('id_contrato', 32)->nullable();
+            $table->string('estatus_ejecucion', 20)->default('por_ejecutar');
 
             // NUEVO: rutas de los PDF (opcionales)
             $table->string('archivo_pdf_1', 255)->nullable()->after('precio');

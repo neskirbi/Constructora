@@ -29,6 +29,8 @@ class CreateCompradetalle extends Migration
             $table->date('fecha_entrega')->nullable();
             $table->string('tipo_entrega', 20)->nullable()->comment('recoleccion, envio');
             $table->text('comentarios')->nullable();
+            $table->string('partida')->nullable();
+            $table->integer('orden');
         
 
             $table->timestamps();

@@ -25,9 +25,12 @@
                             <h1 class="h3 mb-1 text-gray-800"><i class="fas fa-users me-2"></i>Gestor de Usuarios</h1>
                             <p class="text-muted mb-0">Gestión de administradores del sistema</p>
                         </div>            
-                        <a class="btn btn-primary" href="{{url('administradores/create')}}">
-                            <i class="fas fa-plus me-2"></i>Agregar Usuario
-                        </a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-outline-primary" href="{{ route('usuarios-ia.create') }}">Agregar usuario de IA</a>
+                            <a class="btn btn-primary" href="{{url('administradores/create')}}">
+                                <i class="fas fa-plus me-2"></i>Agregar Usuario
+                            </a>
+                        </div>
                     </div>
                     
                     <!-- Filtros -->
@@ -42,6 +45,7 @@
                                         <option value="ingreso">Ingresos</option>
                                         <option value="destajo">Destajos</option>
                                         <option value="compra">Compras</option>
+                                        <option value="ia">Usuarios exclusivos de IA</option>
                                     </select>
                                 </div>
                                 <div class="col-md-4 mb-3">
@@ -112,6 +116,7 @@
                                                 <td><span class="badge bg-primary">Administrador</span></td>
                                                 <td>{{ $admin->created_at->format('d/m/Y') }}</td>
                                                 <td>
+                                                    @include('administradores.administradores.boton-acceso-ia', ['usuario' => $admin])
                                                     <a class="btn btn-sm btn-outline-primary" href="{{url('administradores')}}/{{$admin->id}}" title="Editar">
                                                         <i class="fas fa-edit"></i>
                                                     </a>
@@ -181,6 +186,7 @@
                                                 <td><span class="badge bg-success">Ingreso</span></td>
                                                 <td>{{ $ingreso->created_at->format('d/m/Y') }}</td>
                                                 <td>
+                                                    @include('administradores.administradores.boton-acceso-ia', ['usuario' => $ingreso])
                                                     <a class="btn btn-sm btn-outline-primary" href="{{url('administradores')}}/{{$ingreso->id}}" title="Editar">
                                                         <i class="fas fa-edit"></i>
                                                     </a>
@@ -250,6 +256,7 @@
                                                 <td><span class="badge bg-warning">Destajo</span></td>
                                                 <td>{{ $destajo->created_at->format('d/m/Y') }}</td>
                                                 <td>
+                                                    @include('administradores.administradores.boton-acceso-ia', ['usuario' => $destajo])
                                                     <a class="btn btn-sm btn-outline-primary" href="{{url('administradores')}}/{{$destajo->id}}" title="Editar">
                                                         <i class="fas fa-edit"></i>
                                                     </a>
@@ -319,6 +326,7 @@
                                                 <td><span class="badge bg-info">Compra</span></td>
                                                 <td>{{ $compra->created_at->format('d/m/Y') }}</td>
                                                 <td>
+                                                    @include('administradores.administradores.boton-acceso-ia', ['usuario' => $compra])
                                                     <a class="btn btn-sm btn-outline-primary" href="{{url('administradores')}}/{{$compra->id}}" title="Editar">
                                                         <i class="fas fa-edit"></i>
                                                     </a>
@@ -339,10 +347,39 @@
                         </div>
                     </div>
                 
+                    @include('administradores.administradores.lista-usuarios-ia')
                 </div>
             </div>
         </main>
     </div>
+    <dialog id="confirmarAccesoIa" class="border-0 rounded shadow p-0"
+            style="width: min(500px, calc(100% - 2rem));" aria-labelledby="tituloAccesoIa">
+            <form id="formAccesoIa" class="modal-content" method="POST">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="activo" id="estadoAccesoIa">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="tituloAccesoIa">Acceso a IA</h2>
+                    <button type="submit" formmethod="dialog" class="btn-close" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    @if ($accesosIa === null)
+                        <p class="mb-2">Cuenta: <strong id="usuarioAccesoIa"></strong></p>
+                        <p class="mb-0">Para guardar permisos de IA, primero se debe aplicar la migración que crea la tabla <code>accesos_ia</code>.</p>
+                    @else
+                        <p>¿Confirmas <span id="accionAccesoIa"></span> el permiso de acceso a IA para <strong id="usuarioAccesoIa"></strong>?</p>
+                        <p id="errorAccesoIa" class="text-danger mb-0" role="alert" hidden></p>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" formmethod="dialog" class="btn btn-secondary">{{ $accesosIa === null ? 'Cerrar' : 'Cancelar' }}</button>
+                    @if ($accesosIa !== null)
+                        <button type="submit" class="btn btn-primary" id="guardarAccesoIa" disabled>Confirmar</button>
+                    @endif
+                </div>
+            </form>
+    </dialog>
+
     <!-- Modal de confirmación para eliminar usuario -->
     <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -383,6 +420,92 @@
     
     <!-- Script para filtros -->
     <script>
+        const dialogoAccesoIa = document.getElementById('confirmarAccesoIa');
+        const formAccesoIa = document.getElementById('formAccesoIa');
+        const guardarAccesoIa = document.getElementById('guardarAccesoIa');
+        const errorAccesoIa = document.getElementById('errorAccesoIa');
+        let botonAccesoSeleccionado;
+        let guardandoAccesoIa = false;
+
+        document.addEventListener('click', function (event) {
+            const boton = event.target.closest('[data-abrir-acceso-ia]');
+            if (!boton) {
+                return;
+            }
+
+            const { url, activo, usuario } = boton.dataset;
+            const habilitado = activo === '1';
+            const accion = habilitado ? 'desactivar' : 'activar';
+            document.getElementById('usuarioAccesoIa').textContent = usuario;
+            if (!guardarAccesoIa) {
+                dialogoAccesoIa.showModal();
+                return;
+            }
+
+            botonAccesoSeleccionado = boton;
+            formAccesoIa.action = url;
+            document.getElementById('estadoAccesoIa').value = habilitado ? '0' : '1';
+            document.getElementById('tituloAccesoIa').textContent = habilitado ? 'Desactivar acceso a IA' : 'Activar acceso a IA';
+            document.getElementById('accionAccesoIa').textContent = accion;
+            guardarAccesoIa.textContent = habilitado ? 'Confirmar desactivación' : 'Confirmar activación';
+            guardarAccesoIa.disabled = false;
+            errorAccesoIa.hidden = true;
+            dialogoAccesoIa.showModal();
+        });
+
+        formAccesoIa.addEventListener('submit', async function (event) {
+            if (event.submitter?.formMethod === 'dialog') {
+                if (guardandoAccesoIa) {
+                    event.preventDefault();
+                }
+                return;
+            }
+
+            event.preventDefault();
+            if (!botonAccesoSeleccionado || guardandoAccesoIa) {
+                return;
+            }
+
+            guardandoAccesoIa = true;
+            guardarAccesoIa.disabled = true;
+            errorAccesoIa.hidden = true;
+
+            try {
+                const respuesta = await fetch(formAccesoIa.action, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json' },
+                    body: new FormData(formAccesoIa),
+                });
+                if (!respuesta.ok) {
+                    throw new Error();
+                }
+
+                const { activo } = await respuesta.json();
+                if (typeof activo !== 'boolean') {
+                    throw new Error();
+                }
+
+                const boton = botonAccesoSeleccionado;
+                boton.dataset.activo = activo ? '1' : '0';
+                boton.classList.toggle('btn-success', activo);
+                boton.classList.toggle('btn-outline-primary', !activo);
+                boton.querySelector('i').className = activo ? 'fas fa-check' : 'fas fa-robot';
+                boton.querySelector('span').textContent = activo ? 'Acceso a IA activo' : 'Activar acceso a IA';
+                dialogoAccesoIa.close();
+            } catch {
+                errorAccesoIa.textContent = 'No se pudo guardar el permiso. Intenta de nuevo.';
+                errorAccesoIa.hidden = false;
+            } finally {
+                guardandoAccesoIa = false;
+                guardarAccesoIa.disabled = false;
+            }
+        });
+
+        dialogoAccesoIa.addEventListener('cancel', function (event) {
+            if (guardandoAccesoIa) {
+                event.preventDefault();
+            }
+        });
 
         // Script para eliminar usuarios
 document.addEventListener('DOMContentLoaded', function() {

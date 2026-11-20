@@ -7,6 +7,8 @@ use App\Models\ACompra;
 use App\Models\Contrato;
 use App\Models\Ingreso;
 use App\Models\AmpliacionMonto;
+use App\Models\UsuarioIa;
+use Illuminate\Support\Facades\Schema;
 
 date_default_timezone_set('America/Mexico_City');
 
@@ -19,7 +21,7 @@ function Memoria(){
 }
 
 function Version(){
-    return 8;
+    return 9;
 }
 
 function GenerarPass(){  
@@ -67,6 +69,10 @@ function GetUuid(){
         // Administradores de Compras
         if ($acompra = Acompra::where('mail', $mail)->first()) {
             return ['existe' => true, 'tabla' => 'acompras', 'modelo' => $acompra];
+        }
+
+        if (Schema::hasTable('usuarios_ia') && ($usuarioIa = UsuarioIa::where('mail', $mail)->first())) {
+            return ['existe' => true, 'tabla' => 'usuarios_ia', 'modelo' => $usuarioIa];
         }
 
         return ['existe' => false, 'tabla' => '', 'modelo' => null];

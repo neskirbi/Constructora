@@ -13,6 +13,18 @@ class CreateProveedoresServicios extends Migration
      */
     public function up()
     {
+        Schema::create('proveedores', function (Blueprint $table) {
+            $table->string('id', 32)->primary();
+            $table->string('clave', 50)->nullable();
+            $table->string('nombre');
+            $table->string('calle')->nullable();
+            $table->string('telefono', 50)->nullable();
+            $table->string('clasificacion', 100)->nullable();
+            $table->string('especialidad')->nullable();
+            $table->boolean('estatus')->nullable()->default(true);
+            $table->timestamps();
+        });
+
         Schema::create('proveedores_servicios', function (Blueprint $table) {
             $table->string('id',32)->unique();
 
@@ -36,5 +48,6 @@ class CreateProveedoresServicios extends Migration
     public function down()
     {
         Schema::dropIfExists('proveedores_servicios');
+        Schema::dropIfExists('proveedores');
     }
 }

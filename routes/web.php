@@ -73,6 +73,33 @@ Route::post('update-password', 'App\Http\Controllers\LoginController@UpdatePassw
 Route::resource('administradores', 'App\Http\Controllers\Administradores\AdministradorController')
     ->middleware(['auth:administradores']);
 
+Route::post('api/GenerarPass', 'App\Http\Controllers\ApiController@GenerarPass')
+    ->middleware('auth:administradores');
+
+Route::controller(\App\Http\Controllers\McpOAuthController::class)->group(function () {
+    Route::get('.well-known/oauth-protected-resource/mcp/constructora', 'recurso');
+    Route::get('.well-known/oauth-protected-resource', 'recurso');
+    Route::get('.well-known/oauth-authorization-server', 'metadata');
+    Route::get('mcp/oauth/authorize', 'solicitar')->middleware('throttle:30,1');
+    Route::post('mcp/oauth/authorize', 'autorizar')->middleware('throttle:8,1')->name('mcp.autorizar');
+    Route::post('mcp/oauth/token', 'token')
+        ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
+        ->middleware('throttle:30,1');
+});
+
+Route::patch('administradores/{tipo}/{id}/acceso-ia', 'App\Http\Controllers\Administradores\AdministradorController@actualizarAccesoIa')
+    ->middleware('auth:administradores')
+    ->name('administradores.acceso-ia.update');
+
+Route::middleware('auth:administradores')->group(function () {
+    Route::get('usuarios-ia/create', 'App\Http\Controllers\Administradores\AdministradorController@crearUsuarioIa')
+        ->name('usuarios-ia.create');
+    Route::post('usuarios-ia', 'App\Http\Controllers\Administradores\AdministradorController@guardarUsuarioIa')
+        ->name('usuarios-ia.store');
+    Route::post('usuarios-ia/{id}/contrasena-temporal', 'App\Http\Controllers\Administradores\AdministradorController@generarTemporalUsuarioIa')
+        ->name('usuarios-ia.contrasena-temporal');
+});
+
 Route::resource('acontratos', 'App\Http\Controllers\Administradores\ContratoController')
     ->middleware(['auth:administradores']);
 

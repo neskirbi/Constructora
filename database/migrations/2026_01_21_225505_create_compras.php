@@ -15,11 +15,12 @@ class CreateCompras extends Migration
     {
         Schema::create('compras', function (Blueprint $table) {
             $table->string('id',32)->unique();
+            $table->integer('numeracion', autoIncrement: true);
             $table->string('id_contrato',32);            
             $table->string('id_usuario',32);
             $table->string('id_proveedor',32);
             
-            $table->integer('consecutivo')->nullable();
+            $table->string('consecutivo', 11)->nullable();
             
             $table->string('referencia', 1500)->nullable();
             $table->decimal('costo_operado', 15, 2)->nullable();
@@ -31,7 +32,8 @@ class CreateCompras extends Migration
             
             $table->integer('verificado')->default(1);
             
-            $table->integer('orden');
+            $table->boolean('factura')->nullable()->default(false);
+            $table->string('numero_factura', 50)->nullable();
             $table->timestamps();
         });
     }

@@ -4,10 +4,17 @@ namespace App\Http\Controllers\Administradores;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
 use App\Models\Administrador;
 use App\Models\AIngreso;
 use App\Models\ADestajo;
 use App\Models\ACompra;
+use App\Models\UsuarioIa;
+use App\Mcp\AutenticacionMcp;
  use Redirect;
 class AdministradorController extends Controller
 {
@@ -33,19 +40,143 @@ class AdministradorController extends Controller
         $compras = ACompra::select('id', 'nombres', 'apellidos', 'mail' , 'passtemp' , 'created_at')
             ->orderBy('nombres')
             ->get();
+
+        $accesosIa = Schema::hasTable('accesos_ia')
+            ? DB::table('accesos_ia')->where('activo', true)->get()
+                ->groupBy('tipo_usuario')
+                ->map(fn ($accesos) => $accesos->keyBy('usuario_id'))
+            : null;
         
+        $usuariosIa = Schema::hasTable('usuarios_ia')
+            ? UsuarioIa::select('id', 'nombres', 'apellidos', 'puesto', 'mail', 'created_at')->orderBy('nombres')->get()
+            : null;
+
         return view('administradores.administradores.index', compact(
             'administradores', 
             'ingresos', 
             'destajos', 
-            'compras'
+            'compras',
+            'accesosIa',
+            'usuariosIa'
         ));
+    }
+
+    public function actualizarAccesoIa(Request $request, string $tipo, string $id)
+    {
+        abort_unless(Schema::hasTable('accesos_ia'), 503);
+
+        $validado = $request->validate(['activo' => ['required', 'boolean']]);
+        $modelo = match ($tipo) {
+            'administradores' => Administrador::class,
+            'aingresos' => AIngreso::class,
+            'adestajos' => ADestajo::class,
+            'acompras' => ACompra::class,
+            'usuarios_ia' => UsuarioIa::class,
+            default => abort(404),
+        };
+        $activo = (bool) $validado['activo'];
+
+        DB::transaction(function () use ($modelo, $tipo, $id, $activo) {
+            $modelo::query()->lockForUpdate()->findOrFail($id);
+            $ahora = now();
+
+            DB::table('accesos_ia')->upsert(
+                [['tipo_usuario' => $tipo, 'usuario_id' => $id, 'activo' => $activo, 'created_at' => $ahora, 'updated_at' => $ahora]],
+                ['tipo_usuario', 'usuario_id'],
+                ['activo', 'updated_at'],
+            );
+
+            if (!$activo) {
+                app(AutenticacionMcp::class)->revocar($tipo, $id);
+            }
+        });
+
+        $mensaje = $activo ? 'Acceso a IA activado.' : 'Acceso a IA desactivado.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['activo' => $activo, 'message' => $mensaje]);
+        }
+
+        return redirect()->route('administradores.index')->with('success', $mensaje);
     }
 
    
     public function create()
     {
         return view('administradores.administradores.create');
+    }
+
+    public function crearUsuarioIa()
+    {
+        return view('administradores.administradores.create-usuario-ia', [
+            'altaDisponible' => Schema::hasTable('usuarios_ia') && Schema::hasTable('accesos_ia'),
+        ]);
+    }
+
+    public function generarTemporalUsuarioIa(Request $request, string $id)
+    {
+        abort_unless(Schema::hasTable('usuarios_ia'), 503);
+
+        $temporal = GenerarPass();
+        $usuario = DB::transaction(function () use ($id, $temporal) {
+            $usuario = UsuarioIa::query()->lockForUpdate()->findOrFail($id);
+            $usuario->passtemp = Hash::make($temporal);
+            $usuario->save();
+            app(AutenticacionMcp::class)->revocar($usuario->getTable(), $id);
+
+            return $usuario;
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json(['passtemp' => $temporal])->header('Cache-Control', 'no-store');
+        }
+
+        return redirect()->route('administradores.index')
+            ->with('credencial_temporal_ia', ['mail' => $usuario->mail, 'password' => $temporal]);
+    }
+
+    public function guardarUsuarioIa(Request $request)
+    {
+        abort_unless(Schema::hasTable('usuarios_ia') && Schema::hasTable('accesos_ia'), 503);
+
+        $datos = $request->validate([
+            'nombres' => ['required', 'string', 'max:150'],
+            'apellidos' => ['required', 'string', 'max:150'],
+            'puesto' => ['required', 'string', 'max:150'],
+            'mail' => ['required', 'email', 'max:50'],
+        ]);
+        $datos['mail'] = strtolower($datos['mail']);
+
+        if (ValidarMail($datos['mail'])['existe']) {
+            throw ValidationException::withMessages(['mail' => 'Este correo ya está registrado.']);
+        }
+
+        $temporal = GenerarPass();
+
+        try {
+            DB::transaction(function () use ($datos, $temporal) {
+                $usuario = UsuarioIa::create($datos + ['id' => GetUuid(), 'passtemp' => Hash::make($temporal)]);
+                $ahora = now();
+
+                DB::table('accesos_ia')->insert([
+                    'tipo_usuario' => $usuario->getTable(),
+                    'usuario_id' => $usuario->getKey(),
+                    'activo' => true,
+                    'created_at' => $ahora,
+                    'updated_at' => $ahora,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            if (UsuarioIa::where('mail', $datos['mail'])->exists()) {
+                throw ValidationException::withMessages(['mail' => 'Este correo ya está registrado.']);
+            }
+
+            throw $e;
+        }
+
+        return redirect()->route('administradores.index')
+            ->with('success', 'Cuenta de IA creada.')
+            ->with('credencial_temporal_ia', ['mail' => $datos['mail'], 'password' => $temporal]);
     }
 
     /**
@@ -386,7 +517,19 @@ public function destroy($id)
         ][$tipo] ?? 'Usuario';
         
         // Eliminar el usuario
-        $usuario->delete();
+        DB::transaction(function () use ($usuario) {
+            $cuenta = $usuario->newQuery()->lockForUpdate()->findOrFail($usuario->getKey());
+
+            if (Schema::hasTable('accesos_ia')) {
+                DB::table('accesos_ia')
+                    ->where('tipo_usuario', $cuenta->getTable())
+                    ->where('usuario_id', $cuenta->getKey())
+                    ->delete();
+            }
+
+            app(AutenticacionMcp::class)->revocar($cuenta->getTable(), $cuenta->getKey());
+            $cuenta->delete();
+        });
         
         // Mensaje de éxito
         $mensaje = "Usuario <strong>{$nombreCompleto}</strong> ({$tipoUsuario}) ";
