@@ -3,10 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Mcp\AutenticacionMcp;
-use App\Models\UsuarioIa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class McpOAuthController extends Controller
 {
@@ -87,11 +85,10 @@ class McpOAuthController extends Controller
         $validador = validator($request->all(), [
             'mail' => ['required', 'email', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
-            'nueva' => ['nullable', 'string', 'min:12', 'max:72', 'different:password'],
         ]);
 
         if ($validador->fails()) {
-            return $this->errorLogin($pendiente['id'], 'Revisa el correo y la contraseña. Si eliges una contraseña nueva, usa entre 12 y 72 caracteres.');
+            return $this->errorLogin($pendiente['id'], 'Revisa el correo y la contraseña.');
         }
 
         $datos = $validador->validated();
@@ -108,14 +105,7 @@ class McpOAuthController extends Controller
                 return null;
             }
 
-            if ($usuario instanceof UsuarioIa && $usuario->passtemp) {
-                if (empty($datos['nueva']) || strlen($datos['nueva']) > 72 || !Hash::check($datos['password'], $usuario->passtemp)) {
-                    return null;
-                }
-                $usuario->pass = Hash::make($datos['nueva']);
-                $usuario->passtemp = null;
-                $usuario->save();
-            } elseif ($usuario->passtemp || !password_verify($datos['password'], (string) $usuario->pass)) {
+            if ($usuario->passtemp || !password_verify($datos['password'], (string) $usuario->pass)) {
                 return null;
             }
 
@@ -123,7 +113,7 @@ class McpOAuthController extends Controller
         }) : null;
 
         if (!$codigo) {
-            return $this->errorLogin($pendiente['id'], 'No se pudo autorizar la cuenta. Revisa tus credenciales, el permiso de IA y los requisitos de contraseña temporal.');
+            return $this->errorLogin($pendiente['id'], 'No se pudo autorizar la cuenta. Verifica tu contraseña definitiva y que el permiso de IA esté activo.');
         }
 
         $request->session()->forget('mcp_autorizacion');

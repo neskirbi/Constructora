@@ -33,9 +33,7 @@
             <input id="mail" name="mail" type="email" autocomplete="username" maxlength="50" required>
             <label for="password">Contraseña</label>
             <input id="password" name="password" type="password" autocomplete="current-password" required>
-            <label for="nueva">Contraseña nueva</label>
-            <input id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="12" maxlength="72" aria-describedby="ayuda-nueva">
-            <small id="ayuda-nueva">Llena este campo si tu cuenta es exclusiva de IA y estás usando una contraseña temporal. Si tu cuenta es de administración, completa el cambio de contraseña temporal en Constructora.</small>
+            <small>Si tienes una contraseña temporal, úsala para restablecer tu contraseña en el <a href="{{ url('/') }}">portal de Constructora</a>.</small>
             <section aria-label="Acciones">
                 <button name="decision" value="autorizar" type="submit">Autorizar acceso</button>
                 <button name="decision" value="cancelar" type="submit" formnovalidate>Cancelar</button>

@@ -5,22 +5,28 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 use App\Models\Administrador;
 use App\Models\AIngreso;
 use App\Models\ADestajo;
 use App\Models\ACompra;
+use App\Models\UsuarioIa;
 
 class LoginController extends Controller
 {
     function Login(Request $request){
         //return $request;
         // Función auxiliar para manejar el login con passtemp
-        function handleLogin($user, $password, $guard, $modelClass, $redirectOnSuccess = '/', $loguear = false) {
+        $handleLogin = function ($user, $password, $guard, $modelClass, $redirectOnSuccess = '/', $loguear = false) {
+            $esUsuarioIa = $user instanceof UsuarioIa;
             // Verificar si el usuario tiene passtemp configurado
             if(isset($user->passtemp) && $user->passtemp != '') {
                 // Si la contraseña ingresada coincide con el passtemp
-                if($user->passtemp == $password) {
+                $coincide = $esUsuarioIa
+                    ? is_string($password) && password_verify($password, $user->passtemp)
+                    : $user->passtemp == $password;
+                if ($coincide) {
                     // Generar token único
                     $token = bin2hex(random_bytes(32));
                     
@@ -32,7 +38,8 @@ class LoginController extends Controller
                             'userType' => $guard,
                             'modelClass' => $modelClass,
                             'email' => $user->mail,
-                            'expires_at' => now()->addMinutes(30)
+                            'expires_at' => now()->addMinutes(30),
+                            'temporal_ia' => $esUsuarioIa ? $user->passtemp : null,
                         ]
                     ]);
                     
@@ -45,6 +52,9 @@ class LoginController extends Controller
                     return redirect('/')->with('error', '¡Error de contraseña!');
                 }
             } else {
+                if ($esUsuarioIa) {
+                    return redirect('/')->with('error', 'Para conectarte con una cuenta exclusiva de IA, inicia sesión desde ChatGPT.');
+                }
                 // Si no tiene passtemp, verificar contraseña normal
                 if(!password_verify($password, $user->pass)) {
                     return redirect('/')->with('error', '¡Error de contraseña!');
@@ -53,30 +63,35 @@ class LoginController extends Controller
                
                 return redirect($redirectOnSuccess);
             }
-        }   
+        };
 
         
         $administrador = Administrador::where(['mail' => $request->username])->first();
         if($administrador){
-            return handleLogin($administrador, $request->password, 'administradores', Administrador::class, '/', true);
+            return $handleLogin($administrador, $request->password, 'administradores', Administrador::class, '/', true);
         }
 
         
         $aingreso = AIngreso::where(['mail' => $request->username])->first();
         if($aingreso){
-            return handleLogin($aingreso, $request->password, 'aingresos', AIngreso::class, '/', true);
+            return $handleLogin($aingreso, $request->password, 'aingresos', AIngreso::class, '/', true);
         }
 
         
         $adestajo = ADestajo::where(['mail' => $request->username])->first();
         if($adestajo){
-            return handleLogin($adestajo, $request->password, 'adestajos', ADestajo::class, '/', true);
+            return $handleLogin($adestajo, $request->password, 'adestajos', ADestajo::class, '/', true);
         }
 
         
         $acompra = ACompra::where(['mail' => $request->username])->first();
         if($acompra){
-            return handleLogin($acompra, $request->password, 'acompras', ACompra::class, '/', true);
+            return $handleLogin($acompra, $request->password, 'acompras', ACompra::class, '/', true);
+        }
+
+        if (is_string($request->username) && Schema::hasTable('usuarios_ia')
+            && ($usuarioIa = UsuarioIa::where('mail', $request->username)->first())) {
+            return $handleLogin($usuarioIa, $request->password, 'usuarios_ia', UsuarioIa::class);
         }
 
        
@@ -283,7 +298,7 @@ class LoginController extends Controller
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
-            'newPassword' => 'required|min:4|max:8|confirmed',
+            'newPassword' => 'required|string|min:4|max:8|confirmed',
         ]);
 
         // Verificar si existe la sesión de reset
@@ -307,6 +322,27 @@ class LoginController extends Controller
 
         // Buscar el usuario
         $modelClass = $resetData['modelClass'];
+        if ($modelClass === UsuarioIa::class) {
+            $temporal = $resetData['temporal_ia'] ?? '';
+            session()->forget('password_reset');
+
+            if ($temporal === '' || password_verify($request->newPassword, $temporal)) {
+                return redirect('/')->with('error', 'Inicia el restablecimiento de nuevo y elige una contraseña distinta de la temporal.');
+            }
+
+            $actualizado = UsuarioIa::whereKey($resetData['userId'])
+                ->where('mail', $resetData['email'])
+                ->where('passtemp', $temporal)
+                ->update([
+                    'pass' => password_hash($request->newPassword, PASSWORD_DEFAULT),
+                    'passtemp' => null,
+                ]);
+
+            return $actualizado
+                ? redirect('/')->with('success', 'Contraseña actualizada. Ya puedes usarla para conectarte desde ChatGPT.')
+                : redirect('/')->with('error', 'La contraseña temporal cambió. Inicia el restablecimiento de nuevo.');
+        }
+
         $user = $modelClass::find($resetData['userId']);
 
         if (!$user) {
