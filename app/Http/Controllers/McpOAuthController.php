@@ -154,7 +154,7 @@ class McpOAuthController extends Controller
             return $this->errorToken('invalid_grant');
         }
 
-        $duracion = 3600;
+        $duracion = 86400;
         $token = DB::transaction(function () use ($codigo, $consulta, $duracion) {
             $permiso = $this->auth->permiso($codigo->tipo_usuario, $codigo->usuario_id)->where('activo', true);
             if (!$permiso->lockForUpdate()->first() || $consulta->delete() !== 1) {
