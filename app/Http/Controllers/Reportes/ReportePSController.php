@@ -25,19 +25,24 @@ class ReportePSController extends Controller
             'buscar_texto' => 'required_if:filtro,busqueda|nullable|string|max:255',
         ]);
 
+        ini_set('memory_limit', '1024M');
+        if (function_exists('set_time_limit')) {
+            set_time_limit(600);
+        }
+
         $query = ProductoServicio::query();
 
         switch ($request->filtro) {
             case 'clave_unica':
-                $query->where('clave', $request->clave_unica);
+                $query->where('productosyservicios.clave', $request->clave_unica);
                 break;
             case 'rango_clave':
-                $query->whereBetween('clave', [$request->clave_desde, $request->clave_hasta]);
+                $query->whereBetween('productosyservicios.clave', [$request->clave_desde, $request->clave_hasta]);
                 break;
             case 'busqueda':
                 $query->where(function($q) use ($request) {
-                    $q->where('clave', 'LIKE', '%' . $request->buscar_texto . '%')
-                      ->orWhere('descripcion', 'LIKE', '%' . $request->buscar_texto . '%');
+                    $q->where('productosyservicios.clave', 'LIKE', '%' . $request->buscar_texto . '%')
+                      ->orWhere('productosyservicios.descripcion', 'LIKE', '%' . $request->buscar_texto . '%');
                 });
                 break;
             case 'todos':
@@ -45,12 +50,10 @@ class ReportePSController extends Controller
                 break;
         }
 
-        $productos = $query->orderBy('clave', 'asc')->get();
-
-        if ($productos->isEmpty()) {
+        if (!$query->exists()) {
             return back()->with('error', 'No se encontraron productos/servicios con los filtros seleccionados.');
         }
 
-        return Excel::download(new ProductosServiciosExport($productos), 'productos_servicios_' . date('Y-m-d_His') . '.xlsx');
+        return Excel::download(new ProductosServiciosExport($query), 'productos_servicios_' . date('Y-m-d_His') . '.xlsx');
     }
 }

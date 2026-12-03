@@ -2,53 +2,66 @@
 
 namespace App\Exports;
 
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\WithCustomChunkSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
+use PhpOffice\PhpSpreadsheet\Style\Conditional;
 
 class ProductosServiciosExport implements 
-    FromCollection, 
+    FromQuery,
+    WithCustomChunkSize,
     WithHeadings, 
     WithMapping, 
-    ShouldAutoSize, 
     WithStyles,
     WithEvents,
     WithColumnFormatting
 {
-    protected $productos;
-    protected $proveedores;
-    protected $contratos;
+    protected Builder $productos;
 
-    public function __construct($productos)
+    public function __construct(Builder $productos)
     {
         $this->productos = $productos;
-
-        // Proveedores y contratos indexados por id
-        $this->proveedores = DB::table('proveedores_servicios')
-            ->select('id', 'clave', 'nombre')
-            ->get()
-            ->keyBy('id');
-
-        $this->contratos = DB::table('contratos')
-            ->select('id', 'consecutivo', 'refinterna')
-            ->get()
-            ->keyBy('id');
     }
 
-    public function collection()
+    public function query()
     {
-        return $this->productos;
+        return (clone $this->productos)
+            ->leftJoin('proveedores_servicios as ps_proveedor', 'ps_proveedor.id', '=', 'productosyservicios.id_proveedor')
+            ->leftJoin('contratos as ps_contrato', 'ps_contrato.id', '=', 'productosyservicios.id_contrato')
+            ->select([
+                'productosyservicios.id',
+                'productosyservicios.clave',
+                'productosyservicios.descripcion',
+                'productosyservicios.unidades',
+                'productosyservicios.estatus_ejecucion',
+                'productosyservicios.precio',
+                'productosyservicios.ult_costo',
+                'productosyservicios.created_at',
+                'productosyservicios.updated_at',
+                'ps_proveedor.id as proveedor_encontrado',
+                'ps_proveedor.clave as proveedor_clave',
+                'ps_proveedor.nombre as proveedor_nombre',
+                'ps_contrato.id as contrato_encontrado',
+                'ps_contrato.consecutivo as contrato_consecutivo',
+                'ps_contrato.refinterna as contrato_refinterna',
+            ])
+            ->orderBy('productosyservicios.clave', 'asc')
+            ->orderBy('productosyservicios.id', 'asc');
+    }
+
+    public function chunkSize(): int
+    {
+        return 1000;
     }
 
     public function headings(): array
@@ -71,19 +84,13 @@ class ProductosServiciosExport implements
     {
         $descripcion = $this->ajustarTexto($producto->descripcion ?? '', 60);
 
-        // Proveedor
-        $proveedor = '';
-        if ($producto->id_proveedor && isset($this->proveedores[$producto->id_proveedor])) {
-            $p = $this->proveedores[$producto->id_proveedor];
-            $proveedor = trim(($p->clave ?? '') . ' - ' . ($p->nombre ?? ''));
-        }
+        $proveedor = $producto->proveedor_encontrado
+            ? trim(($producto->proveedor_clave ?? '') . ' - ' . ($producto->proveedor_nombre ?? ''))
+            : '';
 
-        // Contrato
-        $contrato = '';
-        if ($producto->id_contrato && isset($this->contratos[$producto->id_contrato])) {
-            $c = $this->contratos[$producto->id_contrato];
-            $contrato = trim(($c->consecutivo ?? '') . ' - ' . ($c->refinterna ?? ''));
-        }
+        $contrato = $producto->contrato_encontrado
+            ? trim(($producto->contrato_consecutivo ?? '') . ' - ' . ($producto->contrato_refinterna ?? ''))
+            : '';
 
         // Estatus
         $estatus = $producto->estatus_ejecucion == 'ejecutado' ? 'Ejecutado' : 'Por ejecutar';
@@ -202,6 +209,12 @@ class ProductosServiciosExport implements
                 $sheet->getColumnDimension('I')->setWidth(18);  // Fecha creación
                 $sheet->getColumnDimension('J')->setWidth(18);  // Fecha modificación
 
+                if ($lastRow < 2) {
+                    $sheet->getRowDimension('1')->setRowHeight(25);
+                    $sheet->freezePane('A2');
+                    return;
+                }
+
                 $sheet->getStyle('B2:B' . $lastRow)->getAlignment()
                     ->setWrapText(true)
                     ->setVertical(Alignment::VERTICAL_TOP);
@@ -224,14 +237,14 @@ class ProductosServiciosExport implements
                 $sheet->getStyle('A1:' . $lastColumn . '1')->getAlignment()->setHorizontal('center');
                 $sheet->getRowDimension('1')->setRowHeight(25);
 
-                for ($row = 2; $row <= $lastRow; $row++) {
-                    if ($row % 2 == 0) {
-                        $sheet->getStyle('A' . $row . ':' . $lastColumn . $row)->applyFromArray([
-                            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F2F2F2']],
-                        ]);
-                    }
-                    $sheet->getRowDimension($row)->setRowHeight(-1);
-                }
+                // Una sola regla de formato mantiene las bandas alternadas sin recorrer cada fila.
+                $bandas = new Conditional();
+                $bandas->setConditionType(Conditional::CONDITION_EXPRESSION);
+                $bandas->addCondition('MOD(ROW(),2)=0');
+                $bandas->getStyle()->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setRGB('F2F2F2');
+                $sheet->getStyle('A2:' . $lastColumn . $lastRow)->setConditionalStyles([$bandas]);
 
                 $sheet->freezePane('A2');
             },
