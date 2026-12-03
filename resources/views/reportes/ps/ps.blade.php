@@ -170,6 +170,32 @@
                             <input type="text" name="buscar_texto" class="form-control" placeholder="Ingrese texto a buscar...">
                         </div>
 
+                        <!-- Filtro adicional de fechas, combinable con cualquier filtro anterior -->
+                        <div class="filtro-grupo activo mt-4">
+                            <h5>Filtrar por fechas (opcional)</h5>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label for="tipo_fecha" class="form-label">Tipo de fecha</label>
+                                    <select id="tipo_fecha" name="tipo_fecha" class="form-select">
+                                        <option value="creacion" {{ old('tipo_fecha', 'creacion') === 'creacion' ? 'selected' : '' }}>Fecha de creación</option>
+                                        <option value="modificacion" {{ old('tipo_fecha') === 'modificacion' ? 'selected' : '' }}>Fecha de modificación</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="fecha_desde" class="form-label">Fecha desde</label>
+                                    <input type="date" id="fecha_desde" name="fecha_desde" class="form-control" value="{{ old('fecha_desde') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="fecha_hasta" class="form-label">Fecha hasta</label>
+                                    <input type="date" id="fecha_hasta" name="fecha_hasta" class="form-control" value="{{ old('fecha_hasta') }}">
+                                </div>
+                            </div>
+                            <small class="text-muted">Puede indicar una sola fecha o ambas. Si deja las dos vacías, no se filtrará por fecha.</small>
+                            @error('tipo_fecha') <div class="text-danger">{{ $message }}</div> @enderror
+                            @error('fecha_desde') <div class="text-danger">{{ $message }}</div> @enderror
+                            @error('fecha_hasta') <div class="text-danger">{{ $message }}</div> @enderror
+                        </div>
+
                         <div class="row mt-4">
                             <div class="col-md-12">
                                 <button type="submit" class="btn-exportar" id="btnExportar">
@@ -253,6 +279,14 @@
                     }
                 }
                 
+                const fechaDesde = document.getElementById('fecha_desde').value;
+                const fechaHasta = document.getElementById('fecha_hasta').value;
+                if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+                    e.preventDefault();
+                    alert('La fecha hasta debe ser igual o posterior a la fecha desde.');
+                    return false;
+                }
+
                 btnExportar.classList.add('loading');
                 const originalText = btnExportar.innerHTML;
                 btnExportar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando reporte...';
