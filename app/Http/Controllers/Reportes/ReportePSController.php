@@ -23,6 +23,9 @@ class ReportePSController extends Controller
             'clave_desde' => 'required_if:filtro,rango_clave|nullable|string|max:32',
             'clave_hasta' => 'required_if:filtro,rango_clave|nullable|string|max:32',
             'buscar_texto' => 'required_if:filtro,busqueda|nullable|string|max:255',
+            'tipo_fecha' => 'nullable|in:creacion,modificacion',
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d' . ($request->filled('fecha_desde') ? '|after_or_equal:fecha_desde' : ''),
         ]);
 
         ini_set('memory_limit', '1024M');
@@ -48,6 +51,22 @@ class ReportePSController extends Controller
             case 'todos':
             default:
                 break;
+        }
+
+        // El rango de fechas es opcional y se combina con el filtro seleccionado.
+        $columnaFecha = $request->input('tipo_fecha') === 'modificacion'
+            ? 'productosyservicios.updated_at'
+            : 'productosyservicios.created_at';
+
+        if ($request->filled('fecha_desde')) {
+            $query->where($columnaFecha, '>=', $request->input('fecha_desde') . ' 00:00:00');
+        }
+
+        if ($request->filled('fecha_hasta')) {
+            // Límite exclusivo del día siguiente: incluye todo el día final.
+            $limite = \Illuminate\Support\Carbon::parse($request->input('fecha_hasta'))
+                ->addDay()->toDateString();
+            $query->where($columnaFecha, '<', $limite . ' 00:00:00');
         }
 
         if (!$query->exists()) {
