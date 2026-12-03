@@ -330,3 +330,9 @@ Route::post('/proveedores/guardar', [App\Http\Controllers\General\ProveedorContr
  */
 
 Route::get('SacarTotales', [App\Http\Controllers\Soporte\TareasController::class, 'SacarTotales']);
+
+
+// Descarga limitada a una página, firmada y vinculada a una credencial MCP vigente.
+Route::get('mcp/documentos-contratos/{id}/{tipo}/primera-pagina', [\App\Http\Controllers\McpContratoDocumentoController::class, 'primeraPagina'])
+    ->middleware('throttle:20,1')
+    ->name('mcp.contrato.primera-pagina');

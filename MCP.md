@@ -80,3 +80,22 @@ Mediciones locales del manejador, incluida la serialización y excluido HTTP. Me
 | Ranking financiero | 3 | 49.48 ms |
 
 `EXPLAIN` mostró búsquedas por índice único de ID al resolver contratos y proveedores. Los acumulados globales escanean las tablas de origen, y las agrupaciones usan tablas temporales y ordenamiento. En el esquema revisado faltan índices en `id_contrato` de ingresos, compras y destajos, y en las fechas principales de selección. Si aumenta el volumen, se pueden evaluar índices sobre esas columnas con consultas selectivas y medir de nuevo antes de proponer una migración. Esta implementación no aplica cambios de esquema.
+
+
+## Anexos y cotejo documental
+
+Se agregan cuatro herramientas de solo lectura, protegidas por OAuth MCP existente:
+- consultar-anexos-contrato-tool: ID único, metadatos de los anexos, sin exponer rutas.
+- leer-pdf-contrato-tool: tipo de anexo, página, cantidad (1–3), incluir_imagen opcional.
+- obtener-primera-pagina-tool: primera página renderizada y enlace firmado de hasta 10 minutos, si el servidor puede extraer el PDF. El enlace es una capacidad temporal transferible; requiere que la credencial original y su permiso sigan vigentes, e invalida al sustituir el archivo. No compartir públicamente.
+- verificar-contrato-tool: compara campos ERP con evidencia literal por página. Una coincidencia literal no prueba que el importe corresponda al total; una ausencia tampoco prueba discrepancia. El cliente debe revisar el contexto, IVA, moneda, convenios y páginas restantes. No modifica el ERP.
+
+### Requisitos de despliegue
+
+Opción preferida: Poppler (pdfinfo, pdftotext, pdftoppm, pdfseparate), y Tesseract con idioma spa para OCR, si proc_open está habilitado. Los comandos se invocan por argumentos, sin shell.
+
+Alternativa para hosting restringido: instalar dependencias PHP con Composer en el entorno de despliegue:
+composer require smalot/pdfparser setasign/fpdf setasign/fpdi
+Para imágenes de páginas escaneadas, habilitar Imagick con soporte PDF (Ghostscript y políticas de seguridad adecuadas). Si no existe OCR local, la imagen puede ser interpretada por el cliente MCP cuando admita imágenes. No se incluye OCR PHP nativo. Sin estas capacidades se devuelve estado de error o falta de texto, no datos inventados. Los PDFs se limitan a 30 MB y 500 páginas accesibles; el texto se limita por página. No hay migración ni almacenamiento de texto persistente en esta versión. Los logs de consultas no contienen texto ni enlaces. El PDF de una página es una extracción, no conserva la firma digital del original.
+
+Tras desplegar: php artisan optimize:clear. Verificar tools/list, documento digital, documento escaneado, anexos ausentes, enlace expirado, sustitución de archivo y revocación OAuth. La entrega de imagen/enlace depende de la compatibilidad del cliente ChatGPT; no se afirma que pueda adjuntar automáticamente el PDF hasta probarlo.
