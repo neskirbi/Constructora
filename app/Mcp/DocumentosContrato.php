@@ -152,6 +152,8 @@ class DocumentosContrato
                     $im->setResolution(150, 150);
                     $im->readImage($path.'['.($pagina - 1).']');
                     $im->thumbnailImage(2200, 2200, true);
+                    $im->setImageBackgroundColor('white');
+                    $im->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
                     $im->setImageFormat('png');
                     $data = $im->getImageBlob();
                     return strlen($data) <= 4 * 1024 * 1024 ? $data : null;
@@ -191,10 +193,21 @@ class DocumentosContrato
         }
     }
 
-    public function enlacePrimeraPagina(Contrato $contrato, string $tipo, array $doc): ?string
+    public function enlacePrimeraPagina(Contrato $contrato, string $tipo, array $doc, string $formato = 'pdf'): ?string
     {
+        if (!in_array($formato, ['pdf', 'png'], true)) {
+            return null;
+        }
         $token = request()->bearerToken();
         if (!$token || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            return null;
+        }
+        $auth = app(AutenticacionMcp::class);
+        if (!$auth->disponible()) {
+            return null;
+        }
+        $credencial = $auth->vigente($token)->whereNull('desafio')->first();
+        if (!$credencial || !$auth->permiso($credencial->tipo_usuario, $credencial->usuario_id)->where('activo', true)->exists()) {
             return null;
         }
         $ticket = Crypt::encryptString(json_encode([
@@ -204,7 +217,7 @@ class DocumentosContrato
             'tipo' => $tipo,
         ], JSON_THROW_ON_ERROR));
         return URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), [
-            'id' => $contrato->id, 'tipo' => $tipo, 'ticket' => $ticket,
+            'id' => $contrato->id, 'tipo' => $tipo, 'ticket' => $ticket, 'formato' => $formato,
         ]);
     }
 

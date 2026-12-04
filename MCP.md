@@ -87,7 +87,7 @@ Mediciones locales del manejador, incluida la serialización y excluido HTTP. Me
 Se agregan cuatro herramientas de solo lectura, protegidas por OAuth MCP existente:
 - consultar-anexos-contrato-tool: ID único, metadatos de los anexos, sin exponer rutas.
 - leer-pdf-contrato-tool: tipo de anexo, página, cantidad (1–3), incluir_imagen opcional.
-- obtener-primera-pagina-tool: primera página renderizada y enlace firmado de hasta 10 minutos, si el servidor puede extraer el PDF. El enlace es una capacidad temporal transferible; requiere que la credencial original y su permiso sigan vigentes, e invalida al sustituir el archivo. No compartir públicamente.
+- obtener-primera-pagina-tool: primera página renderizada y enlaces firmados independientes de hasta 10 minutos (`url_imagen_temporal` y `url_pdf_temporal`). El PNG se puede abrir en el navegador incluso si falla la extracción del PDF. Ambos se sirven inline y la disponibilidad depende de las capacidades del servidor. El enlace es una capacidad temporal transferible; requiere que la credencial original y su permiso sigan vigentes, e invalida al sustituir el archivo. No compartir públicamente.
 - verificar-contrato-tool: compara campos ERP con evidencia literal por página. Una coincidencia literal no prueba que el importe corresponda al total; una ausencia tampoco prueba discrepancia. El cliente debe revisar el contexto, IVA, moneda, convenios y páginas restantes. No modifica el ERP.
 
 ### Requisitos de despliegue

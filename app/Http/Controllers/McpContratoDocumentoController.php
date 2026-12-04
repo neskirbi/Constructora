@@ -17,11 +17,14 @@ class McpContratoDocumentoController extends Controller
             abort(404);
         }
         abort_unless($s->autorizarEnlace((string) $request->query('ticket'), $id, $tipo, $doc), 403);
-        $pdf = $s->primeraPagina($doc['path']);
-        abort_if($pdf === null, 503);
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="primera-pagina-contrato.pdf"',
+        $formato = $request->query('formato', 'pdf');
+        abort_unless(in_array($formato, ['pdf', 'png'], true), 404);
+        $esImagen = $formato === 'png';
+        $contenido = $esImagen ? $s->imagenPagina($doc['path'], 1) : $s->primeraPagina($doc['path']);
+        abort_if($contenido === null, 503);
+        return response($contenido, 200, [
+            'Content-Type' => $esImagen ? 'image/png' : 'application/pdf',
+            'Content-Disposition' => 'inline; filename="primera-pagina-contrato.'.($esImagen ? 'png' : 'pdf').'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'no-referrer',

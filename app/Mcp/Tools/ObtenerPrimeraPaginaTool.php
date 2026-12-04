@@ -10,7 +10,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Obtiene la primera página del PDF original como imagen cuando es posible y enlace temporal al PDF de una página, sujeto a permiso MCP vigente. Solo lectura.')]
+#[Description('Obtiene la primera página como imagen y enlaces temporales para abrir PNG o PDF en el navegador, según disponibilidad. Acceso privado sujeto a permiso MCP vigente. Solo lectura.')]
 class ObtenerPrimeraPaginaTool extends Tool
 {
     public function schema(JsonSchema $schema): array
@@ -30,12 +30,20 @@ class ObtenerPrimeraPaginaTool extends Tool
             $pdf = $s->primeraPagina($doc['path']);
             $url = $pdf !== null ? $s->enlacePrimeraPagina($c, $tipo, $doc) : null;
             $imagen = $s->imagenPagina($doc['path'], 1);
+            $urlImagen = $imagen !== null ? $s->enlacePrimeraPagina($c, $tipo, $doc, 'png') : null;
             $r = [Response::text(json_encode([
                 'id_contrato' => $c->id, 'tipo' => $tipo, 'nombre' => $doc['nombre'],
                 'pagina' => 1, 'pdf_disponible' => $url !== null, 'url_pdf_temporal' => $url,
-                'imagen_disponible' => $imagen !== null,
+                'imagen_disponible' => $imagen !== null, 'url_imagen_temporal' => $urlImagen,
+                'vigencia_maxima_minutos' => 10,
                 'aviso' => 'Enlace privado transferible durante un máximo de 10 minutos; no publicarlo. La extracción no preserva la firma digital del PDF completo.',
             ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))];
+            if ($urlImagen !== null) {
+                $r[] = Response::text('[Abrir primera página del contrato (imagen)]('.$urlImagen.')');
+            }
+            if ($url !== null) {
+                $r[] = Response::text('[Abrir primera página del contrato (PDF)]('.$url.')');
+            }
             if ($imagen !== null) {
                 $r[] = Response::image($imagen, 'image/png');
             }
