@@ -336,3 +336,9 @@ Route::get('SacarTotales', [App\Http\Controllers\Soporte\TareasController::class
 Route::get('mcp/documentos-contratos/{id}/{tipo}/primera-pagina', [\App\Http\Controllers\McpContratoDocumentoController::class, 'primeraPagina'])
     ->middleware('throttle:20,1')
     ->name('mcp.contrato.primera-pagina');
+
+// Vista temporal para navegadores sin sesión Laravel. El ticket incluye autorización y vencimiento.
+Route::get('mcp/vista-documento/{ticket}', [\App\Http\Controllers\McpContratoDocumentoController::class, 'vistaTicket'])
+    ->where('ticket', '[A-Za-z0-9_-]{1,4096}')
+    ->middleware('throttle:20,1')
+    ->name('mcp.contrato.vista-ticket');

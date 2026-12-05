@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\URL;
 use Symfony\Component\Process\Process;
 use RuntimeException;
 
@@ -210,18 +209,64 @@ class DocumentosContrato
         if (!$credencial || !$auth->permiso($credencial->tipo_usuario, $credencial->usuario_id)->where('activo', true)->exists()) {
             return null;
         }
+        // El ticket autenticado por Crypt protege todos los campos y su vencimiento.
+        // Base64 URL-safe evita que proxies o navegadores alteren caracteres del enlace.
         $ticket = Crypt::encryptString(json_encode([
+            'version' => 2,
             'credencial' => hash('sha256', $token),
             'ruta' => hash('sha256', $doc['ruta']),
             'id' => (string) $contrato->id,
             'tipo' => $tipo,
+            'formato' => $formato,
+            'vence' => now()->addMinutes(10)->timestamp,
         ], JSON_THROW_ON_ERROR));
-        $rutaFirmada = URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), [
-            'id' => $contrato->id, 'tipo' => $tipo, 'ticket' => $ticket, 'formato' => $formato,
-        ], absolute: false);
+        $ticketUrl = rtrim(strtr($ticket, '+/', '-_'), '=');
 
-        // Firmar la ruta, no el dominio o esquema que puede modificar el proxy.
-        return $auth->emisor().$rutaFirmada;
+        return $auth->emisor().route('mcp.contrato.vista-ticket', ['ticket' => $ticketUrl], false);
+    }
+
+    public function decodificarTicketVista(string $ticketUrl): ?array
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,4096}$/D', $ticketUrl)) {
+            return null;
+        }
+
+        try {
+            $ticket = strtr($ticketUrl, '-_', '+/');
+            $ticket .= str_repeat('=', (4 - strlen($ticket) % 4) % 4);
+            $v = json_decode(Crypt::decryptString($ticket), true, 512, JSON_THROW_ON_ERROR);
+
+            if (($v['version'] ?? null) !== 2
+                || !is_int($v['vence'] ?? null) || $v['vence'] <= now()->timestamp
+                || !is_string($v['id'] ?? null) || $v['id'] === '' || strlen($v['id']) > 100
+                || !is_string($v['tipo'] ?? null) || !in_array($v['tipo'], Contrato::clavesDocumentos(), true)
+                || !in_array($v['formato'] ?? null, ['pdf', 'png'], true)
+                || !is_string($v['credencial'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $v['credencial'])
+                || !is_string($v['ruta'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D', $v['ruta'])) {
+                return null;
+            }
+
+            return $v;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function permisoTicketVista(array $v): bool
+    {
+        try {
+            $auth = app(AutenticacionMcp::class);
+            if (!$auth->disponible() || ($v['vence'] ?? 0) <= now()->timestamp) {
+                return false;
+            }
+
+            $c = DB::table('credenciales_mcp')->where('hash', $v['credencial'] ?? '')
+                ->where('contexto', $auth->contexto())->whereNull('desafio')->where('vence_at', '>', now())->first();
+
+            return $c && $auth->permiso($c->tipo_usuario, $c->usuario_id)->where('activo', true)->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public function autorizarEnlace(string $ticket, string $id, string $tipo, array $doc): bool

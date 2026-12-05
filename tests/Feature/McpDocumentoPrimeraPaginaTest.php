@@ -40,6 +40,44 @@ class McpDocumentoPrimeraPaginaTest extends TestCase
         $this->get($vencida)->assertForbidden();
     }
 
+    private function ticketVista(array $cambios = []): string
+    {
+        $datos = array_replace([
+            'version' => 2, 'id' => 'contrato-prueba', 'tipo' => 'pdf_contrato',
+            'formato' => 'png', 'vence' => now()->addMinutes(10)->timestamp,
+            'credencial' => str_repeat('a', 64),
+            'ruta' => hash('sha256', 'documentos-contratos/prueba.pdf'),
+        ], $cambios);
+
+        return rtrim(strtr(\Illuminate\Support\Facades\Crypt::encryptString(json_encode($datos, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+    }
+
+    public function test_vista_ticket_get_sin_sesion_web(): void
+    {
+        $s = Mockery::mock(DocumentosContrato::class)->makePartial();
+        $contrato = new Contrato();
+        $s->shouldReceive('permisoTicketVista')->once()->andReturn(true);
+        $s->shouldReceive('contrato')->with('contrato-prueba')->once()->andReturn($contrato);
+        $s->shouldReceive('pdf')->with($contrato, 'pdf_contrato')->once()->andReturn([
+            'path' => '/privado/prueba.pdf', 'ruta' => 'documentos-contratos/prueba.pdf',
+        ]);
+        $s->shouldReceive('imagenPagina')->with('/privado/prueba.pdf', 1)->once()->andReturn("\x89PNG\r\n\x1a\n");
+        $this->app->instance(DocumentosContrato::class, $s);
+        $this->get('/mcp/vista-documento/'.$this->ticketVista())->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_vista_ticket_expirado_manipulado_o_sin_permiso(): void
+    {
+        $s = Mockery::mock(DocumentosContrato::class)->makePartial();
+        $s->shouldReceive('permisoTicketVista')->once()->andReturn(false);
+        $s->shouldNotReceive('contrato');
+        $this->app->instance(DocumentosContrato::class, $s);
+        $this->get('/mcp/vista-documento/'.$this->ticketVista(['vence' => now()->subMinute()->timestamp]))->assertForbidden();
+        $this->get('/mcp/vista-documento/invalido')->assertForbidden();
+        $this->get('/mcp/vista-documento/'.$this->ticketVista())->assertForbidden();
+    }
+
     private function servicio(bool $autorizado = true)
     {
         $contrato = new Contrato();

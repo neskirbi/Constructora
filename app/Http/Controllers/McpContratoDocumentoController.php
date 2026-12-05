@@ -21,6 +21,36 @@ class McpContratoDocumentoController extends Controller
         abort_unless($s->autorizarEnlace((string) $request->query('ticket'), $id, $tipo, $doc), 403);
         $formato = $request->query('formato', 'pdf');
         abort_unless(in_array($formato, ['pdf', 'png'], true), 404);
+        return $this->entregar($s, $doc, $formato);
+    }
+
+    // Ruta GET sin sesión web: el ticket cifrado sustituye la firma de URL.
+    public function vistaTicket(string $ticket, DocumentosContrato $s)
+    {
+        $v = $s->decodificarTicketVista($ticket);
+        if ($v === null || !$s->permisoTicketVista($v)) {
+            \Illuminate\Support\Facades\Log::notice('mcp.vista_documento.denegada', [
+                'motivo' => $v === null ? 'ticket_invalido_o_vencido' : 'credencial_o_permiso_no_vigente',
+            ]);
+            abort(403);
+        }
+
+        try {
+            $doc = $s->pdf($s->contrato($v['id']), $v['tipo']);
+        } catch (\RuntimeException $e) {
+            abort(404);
+        }
+
+        if (!hash_equals($v['ruta'], hash('sha256', $doc['ruta']))) {
+            \Illuminate\Support\Facades\Log::notice('mcp.vista_documento.denegada', ['motivo' => 'documento_modificado']);
+            abort(403);
+        }
+
+        return $this->entregar($s, $doc, $v['formato']);
+    }
+
+    private function entregar(DocumentosContrato $s, array $doc, string $formato)
+    {
         $esImagen = $formato === 'png';
         $contenido = $esImagen ? $s->imagenPagina($doc['path'], 1) : $s->primeraPagina($doc['path']);
         abort_if($contenido === null, 503);
