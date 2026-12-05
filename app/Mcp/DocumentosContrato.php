@@ -216,9 +216,12 @@ class DocumentosContrato
             'id' => (string) $contrato->id,
             'tipo' => $tipo,
         ], JSON_THROW_ON_ERROR));
-        return URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), [
+        $rutaFirmada = URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), [
             'id' => $contrato->id, 'tipo' => $tipo, 'ticket' => $ticket, 'formato' => $formato,
-        ]);
+        ], absolute: false);
+
+        // Firmar la ruta, no el dominio o esquema que puede modificar el proxy.
+        return $auth->emisor().$rutaFirmada;
     }
 
     public function autorizarEnlace(string $ticket, string $id, string $tipo, array $doc): bool

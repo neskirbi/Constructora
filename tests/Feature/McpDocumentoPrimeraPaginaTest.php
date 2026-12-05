@@ -17,6 +17,29 @@ class McpDocumentoPrimeraPaginaTest extends TestCase
         ]);
     }
 
+    public function test_firma_relativa_funciona_con_otro_esquema_y_host(): void
+    {
+        $s = $this->servicio();
+        $s->shouldReceive('imagenPagina')->with('/privado/prueba.pdf', 1)->once()->andReturn("\x89PNG\r\n\x1a\n");
+        $ruta = URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), [
+            'id' => 'contrato-prueba', 'tipo' => 'pdf_contrato', 'ticket' => 'ticket-prueba', 'formato' => 'png',
+        ], absolute: false);
+
+        $this->get('https://proxy.example.test'.$ruta)->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_firma_relativa_no_permite_alterar_formato_ni_caducidad(): void
+    {
+        $s = Mockery::mock(DocumentosContrato::class);
+        $s->shouldNotReceive('contrato');
+        $this->app->instance(DocumentosContrato::class, $s);
+        $params = ['id' => 'contrato-prueba', 'tipo' => 'pdf_contrato', 'ticket' => 'ticket-prueba', 'formato' => 'png'];
+        $ruta = URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->addMinutes(10), $params, absolute: false);
+        $vencida = URL::temporarySignedRoute('mcp.contrato.primera-pagina', now()->subMinute(), $params, absolute: false);
+        $this->get(str_replace('formato=png', 'formato=pdf', $ruta))->assertForbidden();
+        $this->get($vencida)->assertForbidden();
+    }
+
     private function servicio(bool $autorizado = true)
     {
         $contrato = new Contrato();

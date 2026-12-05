@@ -9,7 +9,9 @@ class McpContratoDocumentoController extends Controller
 {
     public function primeraPagina(Request $request, string $id, string $tipo, DocumentosContrato $s)
     {
-        abort_unless($request->hasValidSignature(), 403);
+        // Aceptar las firmas relativas nuevas y los enlaces absolutos anteriores.
+        // La firma sigue cubriendo ruta, ticket, formato y caducidad.
+        abort_unless($request->hasValidRelativeSignature() || $request->hasValidSignature(), 403);
         try {
             $c = $s->contrato($id);
             $doc = $s->pdf($c, $tipo);
