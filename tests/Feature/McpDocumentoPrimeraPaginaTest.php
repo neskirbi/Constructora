@@ -61,10 +61,13 @@ class McpDocumentoPrimeraPaginaTest extends TestCase
         $s->shouldReceive('pdf')->with($contrato, 'pdf_contrato')->once()->andReturn([
             'path' => '/privado/prueba.pdf', 'ruta' => 'documentos-contratos/prueba.pdf',
         ]);
-        $s->shouldReceive('imagenPagina')->with('/privado/prueba.pdf', 1)->once()->andReturn("\x89PNG\r\n\x1a\n");
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=');
+        $s->shouldReceive('imagenPagina')->with('/privado/prueba.pdf', 1)->once()->andReturn($png);
         $this->app->instance(DocumentosContrato::class, $s);
         $this->get('/mcp/vista-documento/'.$this->ticketVista())->assertOk()
-            ->assertHeader('Content-Type', 'image/png');
+            ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+            ->assertSee('data:image/png;base64,'.base64_encode($png), false)
+            ->assertSee('Descargar PNG');
     }
 
     public function test_vista_ticket_expirado_manipulado_o_sin_permiso(): void
